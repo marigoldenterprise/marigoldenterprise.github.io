@@ -45,6 +45,9 @@ h3{font-size:16px;margin:0 0 6px;font-weight:600}
 .kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1}
 .kpi span{font-size:13px;color:var(--mute)}
 .kpi.hot{background:var(--warnBg)}.kpi.hot b{color:var(--accInk)}
+button.kpi{display:block;width:100%;text-align:start;border:0;font:inherit;color:inherit;cursor:pointer}
+button.kpi:hover{box-shadow:inset 0 0 0 2px var(--acc)}button.kpi span::after{content:" \2192";opacity:.6}
+.brand{color:inherit;text-decoration:none}h2[id]{scroll-margin-top:90px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -171,7 +174,7 @@ if(!a&&!window.__mtdAuth)d.classList.add('locked')})();
   <p class="gpow">Powered by <b>Marigold Enterprises</b></p>
 </section>
 <header class="top">
-  <div class="brand"><i></i>Marigold Trainer Desk</div>
+  <a class="brand" href="#office-today" aria-label="Marigold Trainer Desk – go to Today"><i></i>Marigold Trainer Desk</a>
   <nav class="roles" id="roles">
     <a href="#office-today" data-r="office">Office</a>
     <a href="#trainer" data-r="trainer">Trainer phone</a>
@@ -356,19 +359,19 @@ function vToday(){
  return`<h1>${esc(fmtD(TODAY))}: ${t.length} trainers out, ${notIn.length} not checked in yet</h1>
  <p class="lead">Everything the office used to chase on WhatsApp and phone calls, on one screen. Checked in means the trainer sent a selfie and location from the campus.</p>
  <div class="kpis">
-  <div class="kpi"><b>${t.length}</b><span>deployed today</span></div>
-  <div class="kpi"><b>${live.length}</b><span>checked in with selfie + GPS</span></div>
-  <div class="kpi ${notIn.length?'hot':''}"><b>${notIn.length}</b><span>not checked in ${late()?'(late)':'yet'}</span></div>
-  <div class="kpi ${freeTom.length?'hot':''}"><b>${freeTom.length}</b><span>free on ${esc(fmtS(tom))} – no campus yet</span></div>
-  <div class="kpi"><b>${pend}</b><span>sessions awaiting client review</span></div>
-  <div class="kpi ${disp?'hot':''}"><b>${disp}</b><span>disputed by clients</span></div>
+  <button type="button" class="kpi" data-act="go" data-to="#office-schedule"><b>${t.length}</b><span>deployed today</span></button>
+  <button type="button" class="kpi" data-act="go" data-scroll="zZone"><b>${live.length}</b><span>checked in with selfie + GPS</span></button>
+  <button type="button" class="kpi ${notIn.length?'hot':''}" data-act="go" data-scroll="zNeed"><b>${notIn.length}</b><span>not checked in ${late()?'(late)':'yet'}</span></button>
+  <button type="button" class="kpi ${freeTom.length?'hot':''}" data-act="go" data-to="#office-schedule"><b>${freeTom.length}</b><span>free on ${esc(fmtS(tom))} – no campus yet</span></button>
+  <button type="button" class="kpi" data-act="go" data-to="#office-sessions" data-st="pending"><b>${pend}</b><span>sessions awaiting client review</span></button>
+  <button type="button" class="kpi ${disp?'hot':''}" data-act="go" data-to="#office-sessions" data-st="disputed"><b>${disp}</b><span>disputed by clients</span></button>
  </div>
  <div class="grid2">
-  <div><h2>Today by zone</h2><p class="small muted">Solid = checked in, light = still expected.</p>${zrows}
+  <div><h2 id="zZone">Today by zone</h2><p class="small muted">Solid = checked in, light = still expected.</p>${zrows}
    <h2>Free trainer-days coming up</h2><table><thead><tr><th>Day</th><th class="n">Free trainers</th><th></th></tr></thead><tbody>
    ${days.map(d=>{const f=TR.filter(x=>isFree(x.id,d)).length;return`<tr><td>${esc(fmtD(d))}</td><td class="n">${f?`<b style="color:var(--accInk)">${f}</b>`:0}</td><td></td></tr>`}).join('')}</tbody></table>
    <p class="row" style="margin-top:12px"><a class="btn pri" href="#office-schedule" style="text-decoration:none">Open schedule board</a></p></div>
-  <div><h2>Needs action</h2>
+  <div><h2 id="zNeed">Needs action</h2>
    ${notIn.length?`<div class="card" style="margin-bottom:10px"><h3>Not checked in</h3>${notIn.map(a=>`<div class="row small" style="margin:6px 0"><b>${esc(TM[a.t].name)}</b><span class="muted">${esc(KM[a.c].name)}</span><span class="sp"></span><button class="btn sm" data-act="nudge" data-id="${a.id}">WhatsApp reminder</button></div>`).join('')}</div>`:''}
    ${reqs.map(r=>`<div class="card" style="margin-bottom:10px"><h3>${esc(CM[r.cl].name)} asks for ${r.count} trainer${r.count>1?'s':''}</h3><p class="small muted" style="margin:0 0 8px">${esc(KM[r.campus].name)} · from ${esc(fmtD(r.fromDate))} · ${r.days} days${r.star?' · star trainer':''}${r.note?' · '+esc(r.note):''}</p><button class="btn sm pri" data-act="fillReq" data-id="${r.id}">Pick free trainers</button></div>`).join('')}
    ${freeTom.length?`<div class="card" style="margin-bottom:10px"><h3>Free on ${esc(fmtS(tom))}</h3><p class="small" style="margin:0 0 8px">${freeTom.map(x=>esc(x.name)).join(', ')}</p><button class="btn sm" data-act="askAlloc" data-d="${tom}">Ask institutions to allocate them</button></div>`:''}
@@ -555,8 +558,8 @@ function vClient(){
  return`<div class="row"><label for="cSel" style="margin:0">Viewing as</label><select id="cSel" style="width:auto">${CLIENTS.map(x=>`<option value="${x.id}"${x.id===cid?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
  <h1 style="margin-top:12px">${esc(c.name)}: ${o.done} classes delivered this season</h1>
  <p class="lead">Your live view of every session at your campuses: who came, when, proof of the class, and what students said. Please review within 48 hours; sessions not questioned are approved automatically.</p>
- <div class="kpis"><div class="kpi"><b>${o.done}</b><span>classes delivered with proof</span></div><div class="kpi"><b>${o.approved}</b><span>approved</span></div>
- <div class="kpi ${pend.length?'hot':''}"><b>${pend.length}</b><span>sessions waiting for your review</span></div><div class="kpi"><b>${avg} ★</b><span>average student feedback</span></div></div>
+ <div class="kpis"><button type="button" class="kpi" data-act="go" data-scroll="zStmt"><b>${o.done}</b><span>classes delivered with proof</span></button><button type="button" class="kpi" data-act="go" data-scroll="zStmt"><b>${o.approved}</b><span>approved</span></button>
+ <button type="button" class="kpi ${pend.length?'hot':''}" data-act="go" data-scroll="zReview"><b>${pend.length}</b><span>sessions waiting for your review</span></button><button type="button" class="kpi" data-act="go" data-scroll="zReview"><b>${avg} ★</b><span>average student feedback</span></button></div>
  <div class="grid2"><div>
  <h2>Today at your campuses</h2>${today.length?`<table class="stack"><thead><tr><th>Campus</th><th>Trainer</th><th>Status</th><th>Sign-off code</th></tr></thead><tbody>${today.map(a=>`<tr><td>${esc(KM[a.c].name)}</td><td>${esc(TM[a.t].name)}</td><td>${a.st==='scheduled'?'<span class="tag">Expected 09:00</span>':a.st==='live'?`<span class="tag t-ok">On campus since ${esc(a.in)}</span>`:stTag(a)}</td><td><b>${a.otp}</b></td></tr>`).join('')}</tbody></table><p class="small muted">The code goes to each campus coordinator's phone. They give it to the trainer only after the classes are done.</p>`:'<p class="muted">No trainers at your campuses today.</p>'}
  ${asks.map(r=>`<div class="card" style="margin-top:12px"><h3>${esc(TM[r.t].name)}${TM[r.t].star?' ★':''} is free from ${esc(fmtD(r.fromDate))}</h3><p class="small muted">Where should they go next?</p><button class="btn pri sm" data-act="alloc" data-id="${r.id}">Allocate to a campus</button></div>`).join('')}
@@ -564,9 +567,9 @@ function vClient(){
  <div class="grid2" style="gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><label for="rD">From</label><input id="rD" type="date" value="${addDays(TODAY,5)}"></div><div><label for="rN">Days</label><input id="rN" type="number" min="1" max="10" value="2"></div><div><label for="rK">Trainers</label><input id="rK" type="number" min="1" max="10" value="1"></div></div>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="rS" style="width:auto;min-height:0"> Star trainer for top batches</label>
  <label for="rX">Note</label><input id="rX" placeholder="Batches, timings"><p style="margin:12px 0 0"><button class="btn pri" type="submit">Send request</button></p></form></div>
- <div><h2>Waiting for your review</h2>${pend.length?`<table class="stack"><thead><tr><th>Date</th><th>Campus</th><th>Trainer</th><th class="n">Classes</th><th></th></tr></thead><tbody>${pend.map(a=>`<tr><td>${esc(fmtS(a.d))}</td><td>${esc(KM[a.c].name)}</td><td>${esc(TM[a.t].name)}</td><td class="n">${a.conducted}</td><td><button class="btn sm" data-act="cproof" data-id="${a.id}">View proof</button></td></tr>`).join('')}</tbody></table>
+ <div><h2 id="zReview">Waiting for your review</h2>${pend.length?`<table class="stack"><thead><tr><th>Date</th><th>Campus</th><th>Trainer</th><th class="n">Classes</th><th></th></tr></thead><tbody>${pend.map(a=>`<tr><td>${esc(fmtS(a.d))}</td><td>${esc(KM[a.c].name)}</td><td>${esc(TM[a.t].name)}</td><td class="n">${a.conducted}</td><td><button class="btn sm" data-act="cproof" data-id="${a.id}">View proof</button></td></tr>`).join('')}</tbody></table>
  <p class="row" style="margin-top:10px"><button class="btn ok" data-act="approveAll">Approve all ${pend.length}</button></p>`:'<p class="muted">Nothing to review. All caught up.</p>'}
- <h2>Season statement</h2><table><tbody><tr><td>Classes delivered</td><td class="n">${o.done}</td></tr><tr><td>Approved (incl. auto)</td><td class="n">${o.approved}</td></tr><tr><td>Waiting for review</td><td class="n">${o.pending}</td></tr><tr><td>Disputed by you</td><td class="n">${o.disputed}</td></tr><tr><td><b>Billable at ${money(c.rate)}/class</b></td><td class="n"><b>${money(o.amount)}</b></td></tr></tbody></table></div></div>`}
+ <h2 id="zStmt">Season statement</h2><table><tbody><tr><td>Classes delivered</td><td class="n">${o.done}</td></tr><tr><td>Approved (incl. auto)</td><td class="n">${o.approved}</td></tr><tr><td>Waiting for review</td><td class="n">${o.pending}</td></tr><tr><td>Disputed by you</td><td class="n">${o.disputed}</td></tr><tr><td><b>Billable at ${money(c.rate)}/class</b></td><td class="n"><b>${money(o.amount)}</b></td></tr></tbody></table></div></div>`}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -608,6 +611,8 @@ document.addEventListener('click',e=>{
   alloc:()=>{const r=S.requests.find(x=>x.id===b.dataset.id);openDlg(assignForm(r.t,r.fromDate,CAMP.find(k=>k.cl===r.cl).id));$('#fAssign').dataset.req=r.id;
     const sel=$('#aC');[...sel.querySelectorAll('option')].forEach(o=>{if(KM[o.value].cl!==r.cl)o.remove()});[...sel.querySelectorAll('optgroup')].forEach(g=>{if(!g.children.length)g.remove()});travelWarn()},
   checkin:()=>doCheckin(null),
+  go:()=>{if(b.dataset.st){sf.st=b.dataset.st;sf.cl='all';sf.q=''}const to=b.dataset.to;if(to&&location.hash!==to)location.hash=to;else route();
+   const id=b.dataset.scroll;setTimeout(()=>{const el=id&&document.getElementById(id);(el||document.body).scrollIntoView({behavior:'smooth',block:'start'})},60)},
   sigMode:()=>{sigMode=b.dataset.m;route()},
   clearPad:()=>sigPad&&sigPad.clear(),
   otp:()=>{const x=on(tid,TODAY);if($('#otp').value.trim()!==x.otp){toast('Code does not match. Ask the coordinator again.');return}
