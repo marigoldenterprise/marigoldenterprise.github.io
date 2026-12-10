@@ -1,6 +1,6 @@
 ﻿# Marigold CRM – demo portals
 
-One sign-in page for three Marigold CRM demos. Pick the portal, type the username and password, and you go straight in.
+One page for three Marigold CRM demos. Click a portal card to open its sign-in page.
 
 | Portal | Page |
 |---|---|

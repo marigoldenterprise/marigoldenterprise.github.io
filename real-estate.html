@@ -1392,26 +1392,16 @@ function showGuide(){document.querySelectorAll('.dd').forEach(d=>d.classList.rem
 
 <script>/* Marigold one-login hook */
 (function(){
-  var tries=0;
-  function vis(el){return el&&el.offsetParent!==null}
-  function run(){
+  /* adds "Choose another portal" under this portal's sign-in form, every time the form is shown */
+  function add(){
     var lf=document.getElementById('lf');
-    if(!vis(lf)){ if(++tries<40) return setTimeout(run,100); sessionStorage.removeItem('mg_handoff'); return }
-    if(!document.getElementById('mgSwitch')){
-      var a=document.createElement('a');a.id='mgSwitch';a.href='./';a.textContent='← Choose another portal';
-      a.style.cssText='display:block;text-align:center;margin-top:14px;font-size:13px;font-weight:600;color:#2563eb;text-decoration:none';
-      lf.appendChild(a);
-    }
-    var h=null;try{h=JSON.parse(sessionStorage.getItem('mg_handoff')||'null')}catch(e){}
-    sessionStorage.removeItem('mg_handoff');
-    if(!h||Date.now()-h.t>60000)return;
-    var u=document.getElementById('l_user'),p=document.getElementById('l_pass'),r=document.getElementById('l_rem'),b=document.getElementById('l_btn');
-    if(!u||!p||!b)return;
-    u.value=h.u;p.value=h.p;if(r)r.checked=!!h.r;
-    [u,p].forEach(function(x){x.dispatchEvent(new Event('input',{bubbles:true}))});
-    b.click();
+    if(!lf||document.getElementById('mgSwitch'))return;
+    var a=document.createElement('a');a.id='mgSwitch';a.href='./';a.textContent='\u2190 Choose another portal';
+    a.style.cssText='display:block;text-align:center;margin-top:14px;font-size:13px;font-weight:600;color:#2563eb;text-decoration:none';
+    lf.appendChild(a);
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(run,150)});else setTimeout(run,150);
+  new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true});
+  add();
 })();
 </script>
 </body>
