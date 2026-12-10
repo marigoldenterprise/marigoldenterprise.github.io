@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marigold Trainer Desk</title>
+<meta name="claude:search" content="A working demo of a trainer deployment and proof-of-delivery portal for training companies. The office plans which trainer goes to which campus, trainers check in from a phone web page with a selfie and location, the campus coordinator signs off each session, and the institution reviews and approves classes for billing. Looks like an operations console with a schedule board, session log, billing reconciliation and a phone-style trainer screen. All data is dummy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm operations console, plain words for a busy office.
+   IDEA: a dispatch board – every trainer-day is a slot that is planned, proven, signed, then billed.
+   PICTURE: the schedule board and today's zone board; the trainer screen is a phone.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer for "needs action"; zone hues only on slots. Geist.
+   LAYOUT: top bar with three role views, sub-tabs, content up to 1240px, tables scroll sideways on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#f1f2f4);--mute:light-dark(#5b6068,#9aa0a8);
+--line:light-dark(#d4d6da,#2e3136);--soft:light-dark(#f4f5f6,#24272b);--acc:#ff4f00;--accInk:light-dark(#c23c00,#ff7a3d);
+--ok:light-dark(#0b7a3b,#46d08a);--okBg:light-dark(#e3f4ea,#173226);--warn:light-dark(#9a5300,#ffb65c);--warnBg:light-dark(#fff1de,#3a2a14);
+--bad:light-dark(#b8232b,#ff7b7b);--badBg:light-dark(#fde6e7,#3b1c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 Geist,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font-weight:600;font-size:17px;display:flex;gap:9px;align-items:center}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--acc);display:inline-block}
+.roles{display:flex;gap:4px;flex-wrap:wrap}
+.roles a{color:inherit;text-decoration:none;padding:8px 13px;border-radius:8px;opacity:.75;min-height:40px;display:flex;align-items:center}
+.roles a.on{background:var(--acc);color:#fff;opacity:1}
+.demo{margin-left:auto;font-size:13px;opacity:.75;display:flex;gap:10px;align-items:center}
+.demo button{background:transparent;border:1px solid currentColor;border-radius:8px;padding:5px 10px;color:inherit}
+.sub{display:flex;gap:4px;overflow-x:auto;padding:10px max(3vw,16px) 0;max-width:1300px;margin:0 auto}
+.sub a{flex:none;padding:9px 14px;border-radius:8px 8px 0 0;color:var(--mute);text-decoration:none;font-weight:500}
+.sub a.on{background:var(--card);color:var(--ink)}
+main{max-width:1300px;margin:0 auto;padding:0 max(3vw,16px) 60px}
+.panel{background:var(--card);border-radius:0 12px 12px 12px;padding:clamp(16px,2.4vw,28px)}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 6px;font-weight:600;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px;font-weight:600}
+h3{font-size:16px;margin:0 0 6px;font-weight:600}
+.lead{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--soft);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.hot{background:var(--warnBg)}.kpi.hot b{color:var(--accInk)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.muted{color:var(--mute)}.small{font-size:13px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 14px;min-height:42px;font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:13.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 11px;min-height:42px;font-size:16px;width:100%}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.tag{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:20px;background:var(--soft);white-space:nowrap;font-weight:500}
+.t-ok{background:var(--okBg);color:var(--ok)}.t-warn{background:var(--warnBg);color:var(--warn)}.t-bad{background:var(--badBg);color:var(--bad)}
+.zdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:12.5px;color:var(--mute);font-weight:500;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.scroll{overflow-x:auto}
+/* schedule board */
+.board{border-collapse:separate;border-spacing:3px}
+.board th,.board td{border:0;padding:0;font-size:12.5px}
+.board th{padding:4px 2px;text-align:center}
+.board th.wk{color:var(--mute)}.board th.today{color:var(--accInk)}
+.board td.nm{position:sticky;left:0;background:var(--card);padding:6px 8px 6px 0;white-space:nowrap;font-size:13.5px;z-index:1}
+.slot{width:64px;height:38px;border-radius:7px;border:0;color:#fff;font-size:12px;font-weight:600;line-height:1.1;padding:2px}
+.slot small{display:block;font-weight:400;opacity:.9;font-size:10.5px}
+.slot.free{background:transparent;border:1.5px dashed var(--acc);color:var(--accInk)}
+.slot.sun{background:var(--soft);color:var(--mute);cursor:default}
+.slot.done{opacity:.55}
+.zbar{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;margin:8px 0}
+.zbar .tr{height:26px;background:var(--soft);border-radius:6px;overflow:hidden;display:flex}
+.zbar .tr span{height:100%}
+.feed li{margin:0 0 8px}
+.feed{padding-left:18px;margin:0}
+/* phone */
+.phone{max-width:400px;margin:10px auto;background:var(--soft);border:10px solid var(--ink);border-radius:34px;padding:16px 14px 22px;min-height:640px}
+.step{background:var(--card);border-radius:12px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+.step.dim{opacity:.5}
+.step h3 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card);font-size:12px;margin-right:8px}
+.step.ok h3 .n{background:var(--ok)}
+.selfie{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--soft)}
+canvas.pad{width:100%;height:150px;background:#fff;border-radius:9px;border:1px solid var(--line);touch-action:none;display:block}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:9px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:8px;min-height:38px}
+.seg button.on{background:var(--card);font-weight:600}
+.otp{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:600}
+/* dialog + toast */
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:50;padding:16px}
+#dlg.on{display:grid}
+#dlg .box{background:var(--card);border-radius:14px;max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.evid{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:start}
+.sig{background:#fff;border-radius:8px;border:1px solid var(--line);max-width:240px;width:100%}
+.note{background:var(--warnBg);border-radius:10px;padding:10px 14px;font-size:14px;margin:10px 0}
+@media(max-width:600px){table{font-size:13px}.zbar{grid-template-columns:96px 1fr 44px}.demo{margin-left:0}.phone{border-width:6px;border-radius:24px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Marigold Trainer Desk</div>
+  <nav class="roles" id="roles">
+    <a href="#office-today" data-r="office">Office</a>
+    <a href="#trainer" data-r="trainer">Trainer phone</a>
+    <a href="#institution" data-r="institution">Institution portal</a>
+  </nav>
+  <div class="demo">Demo · dummy data <button id="reset" type="button">Reset demo</button></div>
+</header>
+<nav class="sub" id="sub"></nav>
+<main id="app"><div class="panel">Loading the demo…</div></main>
+<div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const toD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const x=toD(s);x.setDate(x.getDate()+n);return ymd(x)};
+const TODAY=ymd(new Date());
+const dow=s=>toD(s).getDay();
+const fmtD=s=>toD(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const fmtS=s=>toD(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- fixed demo master data (all made up) ---------- */
+const ZONES=[
+ {id:'HN',name:'Hyderabad North',c:'#2f6fed',lat:17.53,lng:78.48,areas:['Kompally','Alwal','Bachupally']},
+ {id:'HS',name:'Hyderabad South',c:'#7a4cc2',lat:17.36,lng:78.53,areas:['Dilsukhnagar','LB Nagar','Attapur']},
+ {id:'WG',name:'Warangal',c:'#0e8f7d',lat:17.99,lng:79.56,areas:['Hanamkonda','Kazipet']},
+ {id:'VJ',name:'Vijayawada',c:'#cf7420',lat:16.51,lng:80.65,areas:['Benz Circle','Gollapudi']},
+ {id:'GT',name:'Guntur',c:'#c2417a',lat:16.30,lng:80.44,areas:['Brodipet','Arundelpet']},
+ {id:'VZ',name:'Visakhapatnam',c:'#4f8a22',lat:17.73,lng:83.30,areas:['MVP Colony','Gajuwaka']}];
+const ZM=Object.fromEntries(ZONES.map(z=>[z.id,z]));
+const CLIENTS=[{id:'C1',name:'Sunrise Junior Colleges',short:'Sunrise',rate:1800},{id:'C2',name:'Bright Path Schools',short:'Bright Path',rate:1500}];
+const CM=Object.fromEntries(CLIENTS.map(c=>[c.id,c]));
+const COORDS=['Mr. Ramesh (Principal)','Mrs. Latha (Vice Principal)','Mr. Sudhakar (Dean)','Mrs. Padma (Coordinator)','Mr. Venkat (AO)','Mrs. Rekha (Coordinator)'];
+const CAMP=[];
+{let i=0;ZONES.forEach(z=>z.areas.forEach((ar,k)=>{const cl=CLIENTS[(k+i)%2];i++;
+  CAMP.push({id:'K'+pad(CAMP.length+1),cl:cl.id,zone:z.id,name:cl.short+' – '+ar,coord:COORDS[CAMP.length%COORDS.length],lat:z.lat+(k*0.031),lng:z.lng+(k*0.027),strength:600+((CAMP.length*137)%900)})}))}
+const KM=Object.fromEntries(CAMP.map(c=>[c.id,c]));
+const NAMES=['Harish Goud','Swathi K','Naveen Chandra','Bhavana Reddy','Prakash Rao','Sravani P','Vinod Kumar','Anusha Devi','Rajesh Yadav','Manoj Kumar','Divya Sree','Srikanth V','Pooja Nair','Arjun Das','Meena Kumari','Tarun Sai','Haritha L','Gopal Krishna','Sowmya R','Vamsi Krishna','Ramya Sri','Ashok Babu','Keerthi M','Sai Charan'];
+const TR=NAMES.map((n,i)=>({id:'T'+pad(i+1),name:n,star:i%5===0,zone:ZONES[i%ZONES.length].id,rate:i%5===0?900:600}));
+const TM=Object.fromEntries(TR.map(t=>[t.id,t]));
+const BATCH=['Sr. Inter MPC','Jr. Inter BiPC','Class 10 – A','Class 9 Toppers','Sr. Inter CEC','Class 10 Achievers'];
+const TOPIC=['Exam strategy','Memory techniques','Time management','Goal setting','Stress management','Communication skills','Career guidance'];
+const DISPUTE=['Trainer left early','Only 1 class conducted','Students feedback poor','Session not in our schedule'];
+const TA=500;
+
+function avatar(name,col){const ini=name.split(' ').map(w=>w[0]).join('').slice(0,2);
+ return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${col}"/><circle cx="40" cy="31" r="15" fill="#fff" opacity=".9"/><rect x="16" y="52" width="48" height="34" rx="18" fill="#fff" opacity=".9"/><text x="40" y="36" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="${col}">${ini}</text></svg>`)}
+function squiggle(seed){const r=rng(seed);let d='M10 50';for(let i=0;i<7;i++){d+=` q ${10+r()*14} ${-30+r()*50} ${22+r()*12} ${-8+r()*16}`}
+ return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90"><path d="${d}" fill="none" stroke="#1b2a6b" stroke-width="2.4" stroke-linecap="round"/></svg>`)}
+
+/* ---------- generated demo state ---------- */
+function gen(){
+ const r=rng(20261210),pick=a=>a[Math.floor(r()*a.length)];
+ const A=[];let n=0;
+ TR.forEach((t,ti)=>{
+  let horizon=Math.floor(r()*9);if(ti===7||ti===12)horizon=0;if(ti===1)horizon=6;
+  let cp=null,left=0;
+  for(let k=-40;k<=13;k++){
+   const d=addDays(TODAY,k);if(dow(d)===0)continue;
+   if(k>horizon)continue;
+   if(k<0&&r()<.1){left=0;continue}
+   if(!cp||left<=0){const home=CAMP.filter(c=>c.zone===t.zone);cp=t.star?pick(CAMP):(r()<.75&&home.length?pick(home):pick(CAMP));left=t.star?1:1+Math.floor(r()*3)}
+   left--;
+   const a={id:'S'+(++n),t:t.id,c:cp.id,d,classes:(t.star?3:2)+Math.floor(r()*3),batch:pick(BATCH),topic:pick(TOPIC),start:'09:00',otp:String(1000+Math.floor(r()*9000)),st:'scheduled',cs:''};
+   if(k<0){
+    if(r()<.05){a.st='missed'}
+    else{a.st='done';a.in='08:'+pad(38+Math.floor(r()*21));a.out='15:'+pad(Math.floor(r()*55));a.dist=20+Math.floor(r()*140);a.conducted=a.classes;
+     a.present=Math.round(a.classes*(32+r()*16));a.sign=r()<.85?'otp':'sig';a.by=cp.coord;a.fb={avg:+(3.6+r()*1.3).toFixed(1),n:20+Math.floor(r()*40)};
+     a.cs=k<=-3?(r()<.015?'disputed':(r()<.6?'approved':'auto')):'pending';if(a.cs==='disputed')a.why=pick(DISPUTE)}
+   }else if(k===0&&ti!==1&&r()<(nowHM()>'09:15'?.88:.4)){a.st='live';a.in='08:'+pad(40+Math.floor(r()*19));a.dist=20+Math.floor(r()*120)}
+   A.push(a)}
+ });
+ const rsvp={};TR.forEach((t,i)=>{const x=r();if(x<.55)rsvp[t.id]='yes';else if(x<.65)rsvp[t.id]='no'});
+ return{v:1,A,
+  invites:[{id:'I1',title:'Online refresher: new exam pattern 2027',d:addDays(TODAY,3),time:'19:00',link:'meet link shared on the day',aud:'all',rsvp}],
+  requests:[{id:'R1',from:'client',cl:'C1',campus:CAMP.find(c=>c.cl==='C1'&&c.zone==='WG')?.id||CAMP[0].id,fromDate:addDays(TODAY,4),days:3,count:2,star:false,note:'Sr. Inter batches before pre-finals',status:'open'}],
+  outbox:[{at:'08:05',to:'All trainers',ch:'WhatsApp',text:"Today's assignments sent with campus location and sign-off steps."}],
+  feed:[{at:'08:05',text:'Daily assignment messages sent to '+TR.length+' trainers'}]};
+}
+const KEY='mtd-demo-v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S||S.v!==1||S.gen!==TODAY){S=gen();S.gen=TODAY}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const feed=t=>{S.feed.unshift({at:nowHM(),text:t});S.feed=S.feed.slice(0,30)};
+const send=(to,text,ch='WhatsApp')=>{S.outbox.unshift({at:nowHM(),to,ch,text});S.outbox=S.outbox.slice(0,60)};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
+const openDlg=h=>{$('#dlgBox').innerHTML=h;$('#dlg').classList.add('on');const f=$('#dlgBox').querySelector('input,select,button');if(f)f.focus()};
+const closeDlg=()=>$('#dlg').classList.remove('on');
+
+const ofT=tid=>S.A.filter(a=>a.t===tid);
+const on=(tid,d)=>S.A.find(a=>a.t===tid&&a.d===d);
+const isFree=(tid,d)=>dow(d)!==0&&!on(tid,d);
+const clientOf=a=>KM[a.c].cl;
+const zoneOf=a=>KM[a.c].zone;
+const csTag=a=>a.st==='missed'?'<span class="tag t-bad">No proof</span>':a.st!=='done'?'':
+ ({approved:'<span class="tag t-ok">Approved</span>',auto:'<span class="tag t-ok">Auto-approved</span>',pending:'<span class="tag t-warn">Awaiting review</span>',disputed:'<span class="tag t-bad">Disputed</span>'})[a.cs]||'';
+const stTag=a=>({scheduled:'<span class="tag">Scheduled</span>',live:'<span class="tag t-warn">In session</span>',done:'<span class="tag t-ok">Delivered</span>',missed:'<span class="tag t-bad">Not logged</span>'})[a.st];
+const zTag=z=>`<span class="zdot" style="background:${ZM[z].c}"></span>${esc(ZM[z].name)}`;
+const late=()=>nowHM()>'09:15';
+
+/* ---------- billing maths ---------- */
+function bill(cid){
+ const s=S.A.filter(a=>clientOf(a)===cid&&(a.d<TODAY||(a.d===TODAY&&a.st==='done')));
+ const sum=f=>s.filter(f).reduce((x,a)=>x+(a.st==='done'?a.conducted:a.classes),0);
+ const o={planned:sum(()=>1),done:sum(a=>a.st==='done'),approved:sum(a=>a.st==='done'&&(a.cs==='approved'||a.cs==='auto')),
+  pending:sum(a=>a.st==='done'&&a.cs==='pending'),disputed:sum(a=>a.st==='done'&&a.cs==='disputed'),missed:sum(a=>a.st==='missed'),sessions:s};
+ o.billable=o.approved+o.pending;o.amount=o.billable*CM[cid].rate;return o}
+function pay(tid){
+ const s=ofT(tid).filter(a=>a.st==='done').sort((a,b)=>a.d<b.d?-1:1);let travel=0,prev=null;
+ s.forEach(a=>{const z=zoneOf(a);if(prev&&prev!==z)travel++;prev=z});
+ const cls=s.filter(a=>a.cs!=='disputed').reduce((x,a)=>x+a.conducted,0);
+ const fb=s.filter(a=>a.fb);const avg=fb.length?fb.reduce((x,a)=>x+a.fb.avg,0)/fb.length:0;
+ return{cls,travel,amount:cls*TM[tid].rate+travel*TA,avg,days:s.length}}
+
+/* ---------- routing ---------- */
+const OFF=[['today','Today'],['schedule','Schedule board'],['sessions','Sessions & proof'],['billing','Billing'],['trainers','Trainers & pay'],['messages','Messages']];
+function route(){
+ const h=location.hash.slice(1)||'office-today';
+ const role=h.startsWith('office')?'office':h==='trainer'?'trainer':h==='institution'?'institution':'office';
+ document.querySelectorAll('#roles a').forEach(a=>a.classList.toggle('on',a.dataset.r===role));
+ const tab=role==='office'?(OFF.find(o=>'office-'+o[0]===h)?.[0]||'today'):'';
+ $('#sub').innerHTML=role==='office'?OFF.map(o=>`<a href="#office-${o[0]}" class="${o[0]===tab?'on':''}">${o[1]}</a>`).join(''):
+  role==='trainer'?'<a class="on">What a trainer sees on their phone</a>':'<a class="on">What the institution sees</a>';
+ const v={today:vToday,schedule:vSchedule,sessions:vSessions,billing:vBilling,trainers:vTrainers,messages:vMessages};
+ $('#app').innerHTML='<div class="panel">'+(role==='office'?v[tab]():role==='trainer'?vTrainer():vClient())+'</div>';
+ if(role==='trainer')afterTrainer();
+}
+const rerender=()=>{save();route()};
+addEventListener('hashchange',route);
+
+/* ---------- OFFICE: today ---------- */
+function vToday(){
+ const t=S.A.filter(a=>a.d===TODAY);const live=t.filter(a=>a.st!=='scheduled');const notIn=t.filter(a=>a.st==='scheduled');
+ const tom=addDays(TODAY,dow(addDays(TODAY,1))===0?2:1);const freeTom=TR.filter(x=>isFree(x.id,tom));
+ const pend=S.A.filter(a=>a.cs==='pending').length,disp=S.A.filter(a=>a.cs==='disputed').length;
+ const reqs=S.requests.filter(r=>r.from==='client'&&r.status==='open');
+ const mx=Math.max(1,...ZONES.map(z=>t.filter(a=>zoneOf(a)===z.id).length));
+ const zrows=ZONES.map(z=>{const zt=t.filter(a=>zoneOf(a)===z.id),zi=zt.filter(a=>a.st!=='scheduled').length;
+  return`<div class="zbar"><div>${zTag(z.id)}</div><div class="tr" title="${zi} of ${zt.length} checked in"><span style="width:${zi/mx*100}%;background:${z.c}"></span><span style="width:${(zt.length-zi)/mx*100}%;background:${z.c};opacity:.3"></span></div><div class="n small">${zi}/${zt.length}</div></div>`}).join('');
+ const days=[...Array(7)].map((_,i)=>addDays(TODAY,i+1)).filter(d=>dow(d)!==0);
+ return`<h1>${esc(fmtD(TODAY))}: ${t.length} trainers out, ${notIn.length} not checked in yet</h1>
+ <p class="lead">Everything the office used to chase on WhatsApp and phone calls, on one screen. Checked in means the trainer sent a selfie and location from the campus.</p>
+ <div class="kpis">
+  <div class="kpi"><b>${t.length}</b><span>deployed today</span></div>
+  <div class="kpi"><b>${live.length}</b><span>checked in with selfie + GPS</span></div>
+  <div class="kpi ${notIn.length?'hot':''}"><b>${notIn.length}</b><span>not checked in ${late()?'(late)':'yet'}</span></div>
+  <div class="kpi ${freeTom.length?'hot':''}"><b>${freeTom.length}</b><span>free on ${esc(fmtS(tom))} – no campus yet</span></div>
+  <div class="kpi"><b>${pend}</b><span>sessions awaiting client review</span></div>
+  <div class="kpi ${disp?'hot':''}"><b>${disp}</b><span>disputed by clients</span></div>
+ </div>
+ <div class="grid2">
+  <div><h2>Today by zone</h2><p class="small muted">Solid = checked in, light = still expected.</p>${zrows}
+   <h2>Free trainer-days coming up</h2><table><thead><tr><th>Day</th><th class="n">Free trainers</th><th></th></tr></thead><tbody>
+   ${days.map(d=>{const f=TR.filter(x=>isFree(x.id,d)).length;return`<tr><td>${esc(fmtD(d))}</td><td class="n">${f?`<b style="color:var(--accInk)">${f}</b>`:0}</td><td></td></tr>`}).join('')}</tbody></table>
+   <p class="row" style="margin-top:12px"><a class="btn pri" href="#office-schedule" style="text-decoration:none">Open schedule board</a></p></div>
+  <div><h2>Needs action</h2>
+   ${notIn.length?`<div class="card" style="margin-bottom:10px"><h3>Not checked in</h3>${notIn.map(a=>`<div class="row small" style="margin:6px 0"><b>${esc(TM[a.t].name)}</b><span class="muted">${esc(KM[a.c].name)}</span><span class="sp"></span><button class="btn sm" data-act="nudge" data-id="${a.id}">WhatsApp reminder</button></div>`).join('')}</div>`:''}
+   ${reqs.map(r=>`<div class="card" style="margin-bottom:10px"><h3>${esc(CM[r.cl].name)} asks for ${r.count} trainer${r.count>1?'s':''}</h3><p class="small muted" style="margin:0 0 8px">${esc(KM[r.campus].name)} · from ${esc(fmtD(r.fromDate))} · ${r.days} days${r.star?' · star trainer':''}${r.note?' · '+esc(r.note):''}</p><button class="btn sm pri" data-act="fillReq" data-id="${r.id}">Pick free trainers</button></div>`).join('')}
+   ${freeTom.length?`<div class="card" style="margin-bottom:10px"><h3>Free on ${esc(fmtS(tom))}</h3><p class="small" style="margin:0 0 8px">${freeTom.map(x=>esc(x.name)).join(', ')}</p><button class="btn sm" data-act="askAlloc" data-d="${tom}">Ask institutions to allocate them</button></div>`:''}
+   <h2>Activity</h2><ul class="feed small">${S.feed.slice(0,10).map(f=>`<li><span class="muted">${esc(f.at)}</span> ${esc(f.text)}</li>`).join('')}</ul></div>
+ </div>`}
+
+/* ---------- OFFICE: schedule board ---------- */
+let zf='all';
+function vSchedule(){
+ const days=[...Array(14)].map((_,i)=>addDays(TODAY,i));
+ const list=TR.filter(t=>zf==='all'||(zf==='star'?t.star:t.zone===zf));
+ const free=list.reduce((x,t)=>x+days.filter(d=>isFree(t.id,d)).length,0);
+ return`<h1>Schedule board: ${free} free trainer-days in the next two weeks</h1>
+ <p class="lead">Replaces the 15-day Excel. Every trainer always sees their next campus on their phone. Orange boxes are days with no campus yet: click one to assign, or ask the institution to fill it.</p>
+ <div class="row" style="margin-bottom:12px"><select id="zf" style="width:auto"><option value="all">All trainers</option><option value="star"${zf==='star'?' selected':''}>Star trainers only</option>${ZONES.map(z=>`<option value="${z.id}"${zf===z.id?' selected':''}>${esc(z.name)} (home zone)</option>`).join('')}</select>
+ <span class="sp"></span><span class="small">${ZONES.map(z=>`<span style="white-space:nowrap;margin-right:10px">${zTag(z.id)}</span>`).join('')}</span></div>
+ <div class="scroll"><table class="board"><thead><tr><th></th>${days.map(d=>`<th class="${d===TODAY?'today':''} ${dow(d)===0?'wk':''}">${esc(toD(d).toLocaleDateString('en-IN',{weekday:'short'}))}<br>${toD(d).getDate()}</th>`).join('')}</tr></thead><tbody>
+ ${list.map(t=>`<tr><td class="nm">${t.star?'★ ':''}${esc(t.name)}</td>${days.map(d=>{const a=on(t.id,d);
+  if(dow(d)===0)return'<td><button class="slot sun" tabindex="-1" aria-hidden="true">Sun</button></td>';
+  if(!a)return`<td><button class="slot free" data-act="assign" data-t="${t.id}" data-d="${d}" aria-label="Assign ${esc(t.name)} on ${esc(fmtS(d))}">Free</button></td>`;
+  const k=KM[a.c];return`<td><button class="slot ${a.st==='done'?'done':''}" style="background:${ZM[k.zone].c}" data-act="slot" data-id="${a.id}" title="${esc(k.name)} · ${esc(a.batch)}">${k.zone}<small>${esc(k.name.split('– ')[1].slice(0,9))}</small></button></td>`}).join('')}</tr>`).join('')}
+ </tbody></table></div>`}
+
+function assignForm(tid,d,campusId){
+ const t=TM[tid];const prev=ofT(tid).filter(a=>a.d<d).sort((a,b)=>a.d<b.d?1:-1)[0];
+ return`<h3>Assign ${esc(t.name)}${t.star?' ★':''}</h3><p class="small muted">Starting ${esc(fmtD(d))}. Last campus: ${prev?esc(KM[prev.c].name)+' ('+esc(ZM[zoneOf(prev)].name)+')':'none'}.</p>
+ <form id="fAssign" data-t="${tid}" data-d="${d}" data-prev="${prev?zoneOf(prev):''}">
+ <label for="aC">Campus</label><select id="aC">${ZONES.map(z=>`<optgroup label="${esc(z.name)}">${CAMP.filter(c=>c.zone===z.id).map(c=>`<option value="${c.id}"${c.id===campusId?' selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+ <div id="aWarn"></div>
+ <div class="grid2" style="gap:10px"><div><label for="aN">Days in a row</label><select id="aN">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div>
+ <div><label for="aK">Classes per day</label><select id="aK">${[1,2,3,4,5].map(n=>`<option${n===3?' selected':''}>${n}</option>`).join('')}</select></div></div>
+ <label for="aB">Batch</label><select id="aB">${BATCH.map(b=>`<option>${esc(b)}</option>`).join('')}</select>
+ <label for="aT">Topic</label><select id="aT">${TOPIC.map(b=>`<option>${esc(b)}</option>`).join('')}</select>
+ <p class="row" style="margin-top:16px"><button class="btn pri" type="submit">Assign and notify trainer</button><button class="btn" type="button" data-act="close">Cancel</button></p></form>`}
+function travelWarn(){const f=$('#fAssign');if(!f)return;const z=KM[$('#aC').value].zone,p=f.dataset.prev;
+ $('#aWarn').innerHTML=p&&p!==z?`<div class="note">Travel: ${esc(ZM[p].name)} → ${esc(ZM[z].name)}. Travel allowance of ${money(TA)} will be added to pay.</div>`:''}
+function makeAssign(tid,d,cid,n,k,b,tp){
+ let made=0,x=d,guard=0;const out=[];
+ while(made<n&&guard<20){guard++;if(dow(x)!==0){if(on(tid,x))break;
+  S.A.push({id:'S'+Date.now().toString(36)+made+tid,t:tid,c:cid,d:x,classes:k,batch:b,topic:tp,start:'09:00',otp:String(1000+Math.floor(Math.random()*9000)),st:'scheduled',cs:''});out.push(x);made++}
+  x=addDays(x,1)}
+ if(made){send(TM[tid].name,`New assignment: ${KM[cid].name}, ${fmtS(out[0])}${made>1?' to '+fmtS(out[made-1]):''}, ${b}, ${k} classes/day, 9:00 AM. Open your Trainer Desk link for location and sign-off.`);
+  feed(`${TM[tid].name} assigned to ${KM[cid].name} for ${made} day${made>1?'s':''}`)}
+ return made}
+
+/* ---------- OFFICE: sessions ---------- */
+let sf={cl:'all',st:'all',q:''};
+function vSessions(){
+ let s=S.A.filter(a=>a.d<=TODAY&&a.st!=='scheduled');
+ if(sf.cl!=='all')s=s.filter(a=>clientOf(a)===sf.cl);
+ if(sf.st==='pending')s=s.filter(a=>a.cs==='pending');if(sf.st==='disputed')s=s.filter(a=>a.cs==='disputed');if(sf.st==='missed')s=s.filter(a=>a.st==='missed');
+ if(sf.q)s=s.filter(a=>(TM[a.t].name+' '+KM[a.c].name).toLowerCase().includes(sf.q.toLowerCase()));
+ s.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ const proof=S.A.filter(a=>a.st==='done').length,all=S.A.filter(a=>a.d<TODAY).length;
+ return`<h1>${proof} sessions with proof this season, ${Math.round(proof/Math.max(all,1)*100)}% of all planned days</h1>
+ <p class="lead">Each row is one trainer-day. Proof = check-in selfie, GPS distance from campus, coordinator OTP or signature, and student feedback. Click a row to see the evidence.</p>
+ <div class="row" style="margin-bottom:10px">
+  <select id="sfCl" style="width:auto"><option value="all">All institutions</option>${CLIENTS.map(c=>`<option value="${c.id}"${sf.cl===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+  <select id="sfSt" style="width:auto">${[['all','All'],['pending','Awaiting client review'],['disputed','Disputed'],['missed','Not logged']].map(o=>`<option value="${o[0]}"${sf.st===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+  <input id="sfQ" placeholder="Search trainer or campus" value="${esc(sf.q)}" style="width:auto;flex:1;min-width:180px"></div>
+ <p class="small muted">${s.length} rows${s.length>150?', showing latest 150':''}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Trainer</th><th>Campus</th><th class="n">Classes</th><th>In – out</th><th>GPS</th><th>Sign-off</th><th class="n">Feedback</th><th>Status</th></tr></thead><tbody>
+ ${s.slice(0,150).map(a=>`<tr class="click" data-act="proof" data-id="${a.id}"><td>${esc(fmtS(a.d))}</td><td>${esc(TM[a.t].name)}</td><td>${esc(KM[a.c].name)}</td><td class="n">${a.st==='done'?a.conducted:'–'}</td>
+ <td>${a.in?esc(a.in)+' – '+esc(a.out||'…'):'–'}</td><td>${a.dist!=null?a.dist+' m':'–'}</td><td>${a.sign==='otp'?'OTP':a.sign==='sig'?'Signature':'–'}</td><td class="n">${a.fb?a.fb.avg+' ★':'–'}</td><td>${a.st==='done'?csTag(a):stTag(a)}</td></tr>`).join('')}
+ </tbody></table></div>`}
+
+function proofHTML(a,role){
+ const k=KM[a.c],t=TM[a.t];const lat=(k.lat+(a.dist||0)/111000).toFixed(5),lng=k.lng.toFixed(5);
+ return`<h3>${esc(t.name)} at ${esc(k.name)}</h3><p class="small muted">${esc(fmtD(a.d))} · ${esc(a.batch)} · ${esc(a.topic)} · ${stTag(a)} ${csTag(a)}</p>
+ ${a.st==='missed'?'<div class="note">No check-in, no sign-off. This day is not billed and not paid unless the office adds proof.</div>':''}
+ ${a.in?`<div class="evid" style="margin:14px 0"><img class="selfie" style="width:80px;height:80px" alt="Check-in selfie" src="${a.selfie||avatar(t.name,ZM[k.zone].c)}">
+ <div class="small"><b>Check-in ${esc(a.in)}</b>${a.out?` · check-out ${esc(a.out)}`:''}<br>GPS ${lat}, ${lng} – <b>${a.dist} m</b> from campus (inside 200 m fence)<br>
+ ${a.st==='done'?`Classes planned ${a.classes}, conducted <b>${a.conducted}</b> · students present ${a.present}`:'Session in progress'}</div></div>`:''}
+ ${a.sign?`<p class="small"><b>Coordinator sign-off:</b> ${a.sign==='otp'?'OTP entered by trainer, code sent to '+esc(a.by)+"'s phone":'Signed on the trainer\'s phone by '+esc(a.by)}</p>${a.sign==='sig'?`<img class="sig" alt="Signature" src="${a.sigImg||squiggle(a.id.length*97+a.d.charCodeAt(9))}">`:''}`:''}
+ ${a.note?`<p class="small"><b>Trainer note:</b> ${esc(a.note)}</p>`:''}
+ ${a.fb?`<p class="small"><b>Student feedback:</b> ${a.fb.avg} ★ from ${a.fb.n} students (QR form)</p>`:''}
+ ${a.cs==='disputed'?`<div class="note"><b>Disputed by institution:</b> ${esc(a.why)}${a.resp?'<br><b>Our reply:</b> '+esc(a.resp):''}</div>`:''}
+ <p class="row" style="margin-top:14px">
+ ${role==='office'&&a.cs==='disputed'?`<button class="btn pri" data-act="reply" data-id="${a.id}">Send proof and ask to re-review</button>`:''}
+ ${role==='client'&&a.st==='done'&&(a.cs==='pending'||a.cs==='disputed')?`<button class="btn ok" data-act="approve" data-id="${a.id}">Approve</button>${a.cs==='pending'?`<button class="btn" data-act="dispute" data-id="${a.id}">Raise a dispute</button>`:''}`:''}
+ ${role==='office'&&a.st==='scheduled'&&a.d>TODAY?`<button class="btn" data-act="cancel" data-id="${a.id}">Cancel this day</button>`:''}
+ <button class="btn" data-act="close">Close</button></p>`}
+
+/* ---------- OFFICE: billing ---------- */
+const claim={};
+function vBilling(){
+ const b=CLIENTS.map(c=>[c,bill(c.id)]);
+ const tot=b.reduce((x,[,o])=>x+o.amount,0);
+ return`<h1>${money(tot)} billable this season, every class backed by a coordinator sign-off</h1>
+ <p class="lead">The bill is no longer "whatever the institution's Excel says". Classes the institution approved, or did not question within 48 hours, are billable. Disputed ones show the reason and the proof.</p>
+ <div class="grid2">${b.map(([c,o])=>`<div class="card"><h3>${esc(c.name)}</h3><p class="small muted">${money(c.rate)} per class · season from ${esc(fmtS(addDays(TODAY,-40)))}</p>
+ <table><tbody>
+ <tr><td>Classes planned</td><td class="n">${o.planned}</td></tr>
+ <tr><td>Delivered with proof</td><td class="n">${o.done}</td></tr>
+ <tr><td>Approved / auto-approved</td><td class="n">${o.approved}</td></tr>
+ <tr><td>Awaiting review (auto-approve in 48 h)</td><td class="n">${o.pending}</td></tr>
+ <tr><td>Disputed</td><td class="n" style="color:var(--bad)">${o.disputed}</td></tr>
+ <tr><td>Not logged (no proof, not billed)</td><td class="n">${o.missed}</td></tr>
+ <tr><td><b>Billable</b></td><td class="n"><b>${o.billable} · ${money(o.amount)}</b></td></tr></tbody></table>
+ <h3 style="margin-top:16px">Their Excel says a different number?</h3>
+ <div class="row"><input type="number" min="0" placeholder="Classes they counted, e.g. ${Math.max(0,o.billable-45)}" id="cl-${c.id}" value="${claim[c.id]??''}" style="width:auto;flex:1"><button class="btn" data-act="compare" data-c="${c.id}">Compare</button></div>
+ <div id="cmp-${c.id}">${claim[c.id]!=null?cmpHTML(c,o,claim[c.id]):''}</div>
+ <p class="row" style="margin-top:12px"><button class="btn sm" data-act="invoice" data-c="${c.id}">Invoice preview</button><button class="btn sm" data-act="csv" data-c="${c.id}">Copy evidence list (CSV)</button></p></div>`).join('')}</div>`}
+function cmpHTML(c,o,n){const gap=o.billable-n;
+ return gap>0?`<div class="note">Gap of <b>${gap} classes = ${money(gap*c.rate)}</b>. We hold check-in selfie, GPS and coordinator sign-off for all ${o.billable} billable classes. Send the evidence list and ask them which sessions they are questioning.</div>`
+ :`<p class="small" style="color:var(--ok)">Their count matches or exceeds ours. Nothing to argue.</p>`}
+
+/* ---------- OFFICE: trainers ---------- */
+function vTrainers(){
+ const rows=TR.map(t=>{const p=pay(t.id);const last30=[...Array(30)].map((_,i)=>addDays(TODAY,-i-1)).filter(d=>dow(d)!==0);
+  const used=last30.filter(d=>on(t.id,d)).length;let nf=null;for(let i=0;i<30;i++){const d=addDays(TODAY,i);if(isFree(t.id,d)){nf=d;break}}
+  return{t,p,util:Math.round(used/last30.length*100),nf}});
+ const total=rows.reduce((x,r)=>x+r.p.amount,0);
+ return`<h1>${TR.length} trainers, ${money(total)} payable this season on verified classes only</h1>
+ <p class="lead">Pay is worked out from sessions with proof, not from WhatsApp photos. Travel allowance is added automatically when a trainer moves zone.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Trainer</th><th>Home zone</th><th class="n">Days</th><th class="n">Verified classes</th><th class="n">Feedback</th><th class="n">Used (30 days)</th><th>Next free day</th><th class="n">Travel</th><th class="n">Payable</th></tr></thead><tbody>
+ ${rows.map(({t,p,util,nf})=>`<tr><td>${t.star?'<span class="tag t-warn">★ Star</span> ':''}${esc(t.name)}</td><td>${zTag(t.zone)}</td><td class="n">${p.days}</td><td class="n">${p.cls}</td><td class="n">${p.avg?p.avg.toFixed(1)+' ★':'–'}</td><td class="n">${util}%</td>
+ <td>${nf?(nf<=addDays(TODAY,2)?`<b style="color:var(--accInk)">${esc(fmtS(nf))}</b>`:esc(fmtS(nf))):'–'}</td><td class="n">${p.travel}× ${money(TA)}</td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></div>
+ <p class="small muted">Rates in this demo: ${money(600)} per class, star trainers ${money(900)}. All names are made up.</p>`}
+
+/* ---------- OFFICE: messages ---------- */
+function vMessages(){
+ return`<h1>Messages: no more calling trainers one by one</h1>
+ <p class="lead">Assignments, changes and online training invites go out automatically on WhatsApp (and SMS as backup). Trainers reply Yes/No from the same link. In this demo the messages land in the outbox below instead of being sent.</p>
+ <div class="grid2"><div class="card"><h3>Invite trainers to an online training</h3>
+ <form id="fInv"><label for="iT">Title</label><input id="iT" required value="Weekly trainer meet: feedback review">
+ <div class="grid2" style="gap:10px"><div><label for="iD">Date</label><input id="iD" type="date" required value="${addDays(TODAY,2)}"></div><div><label for="iH">Time</label><input id="iH" type="time" required value="19:00"></div></div>
+ <label for="iA">Who</label><select id="iA"><option value="all">All trainers</option><option value="star">Star trainers</option>${ZONES.map(z=>`<option value="${z.id}">${esc(z.name)} trainers</option>`).join('')}</select>
+ <p style="margin-top:14px"><button class="btn pri" type="submit">Send invite</button></p></form></div>
+ <div><h3>Invites and replies</h3>${S.invites.map(i=>{const aud=TR.filter(t=>inAud(t,i.aud));const y=aud.filter(t=>i.rsvp[t.id]==='yes').length,n=aud.filter(t=>i.rsvp[t.id]==='no').length;
+ return`<div class="card" style="margin-bottom:10px"><b>${esc(i.title)}</b><p class="small muted" style="margin:2px 0 8px">${esc(fmtD(i.d))}, ${esc(i.time)} · ${aud.length} invited</p>
+ <div class="row small"><span class="tag t-ok">${y} coming</span><span class="tag t-bad">${n} can't</span><span class="tag t-warn">${aud.length-y-n} no reply</span><span class="sp"></span><button class="btn sm" data-act="remind" data-id="${i.id}">Remind no-replies</button></div></div>`}).join('')}
+ <h3 style="margin-top:18px">Requests with institutions</h3>${S.requests.slice().reverse().map(r=>`<div class="card small" style="margin-bottom:8px">${r.from==='client'?`<b>${esc(CM[r.cl].name)}</b> asked for ${r.count} trainer(s) at ${esc(KM[r.campus].name)} from ${esc(fmtS(r.fromDate))}, ${r.days} days`:`<b>We asked ${esc(CM[r.cl].name)}</b> to allocate ${esc(TM[r.t].name)} from ${esc(fmtS(r.fromDate))}`} · <span class="tag ${r.status==='open'?'t-warn':'t-ok'}">${r.status==='open'?'Open':'Done'}</span>${r.from==='client'&&r.status==='open'?` <button class="btn sm pri" data-act="fillReq" data-id="${r.id}">Pick trainers</button>`:''}</div>`).join('')}</div></div>
+ <h2>Outbox (WhatsApp / SMS)</h2><div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>To</th><th>Channel</th><th>Message</th></tr></thead><tbody>${S.outbox.slice(0,25).map(o=>`<tr><td>${esc(o.at)}</td><td>${esc(o.to)}</td><td>${esc(o.ch)}</td><td>${esc(o.text)}</td></tr>`).join('')}</tbody></table></div>`}
+const inAud=(t,aud)=>aud==='all'||(aud==='star'?t.star:t.zone===aud);
+
+/* ---------- TRAINER phone ---------- */
+let tid='T02',sigMode='otp',sigPad=null;
+function vTrainer(){
+ const t=TM[tid];const a=on(tid,TODAY);const k=a&&KM[a.c];
+ const next=[...Array(8)].map((_,i)=>addDays(TODAY,i+1)).filter(d=>dow(d)!==0).slice(0,6);
+ const inv=S.invites.filter(i=>inAud(t,i.aud)&&i.d>=TODAY);const p=pay(tid);
+ const s1=a&&a.st!=='scheduled',s2=a&&(a.logged||a.st==='done'),s3=a&&(a.sign||a.st==='done'),s4=a&&a.st==='done';
+ return`<div class="row" style="max-width:400px;margin:0 auto"><label for="tSel" style="margin:0">Viewing as</label><select id="tSel" style="flex:1">${TR.map(x=>`<option value="${x.id}"${x.id===tid?' selected':''}>${esc(x.name)}${x.star?' ★':''}</option>`).join('')}</select></div>
+ <div class="phone"><div class="small muted">Marigold Trainer Desk · opened from WhatsApp link, no app to install</div>
+ <h1 style="font-size:24px;margin-top:6px">Hi ${esc(t.name.split(' ')[0])}</h1>
+ ${!a?`<div class="step"><h3>No campus today</h3><p class="small muted">The office has been told you are free. You'll get a WhatsApp message as soon as you're assigned.</p></div>`:`
+ <div class="step" style="border-color:${ZM[k.zone].c};border-width:2px"><div class="small muted">Today · ${esc(fmtD(TODAY))}</div><h3 style="font-size:18px;margin-top:2px">${esc(k.name)}</h3>
+ <div class="small">${esc(ZM[k.zone].name)} · ${esc(a.batch)} · ${a.classes} classes · from 09:00<br>Topic: ${esc(a.topic)}<br>Coordinator: ${esc(k.coord)}</div>
+ <p class="small" style="margin:8px 0 0"><a href="https://www.google.com/maps/search/?api=1&query=${k.lat},${k.lng}" target="_blank" rel="noopener">Open campus location in Maps</a></p></div>
+ <div class="step ${s1?'ok':''}"><h3><span class="n">${s1?'✓':1}</span>Check in at campus</h3>${s1?`<div class="row small"><img class="selfie" alt="" src="${a.selfie||avatar(t.name,ZM[k.zone].c)}"><div>Checked in ${esc(a.in)}<br>${a.dist} m from campus · inside geofence</div></div>`:
+  `<p class="small muted">Take a selfie at the campus. Your location is checked against the campus (200 m).</p><div class="row"><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center;font-size:15.5px">Take selfie<input type="file" accept="image/*" capture="user" id="selfie" hidden></label><button class="btn" data-act="checkin">Use demo photo</button></div>`}</div>
+ <div class="step ${s2?'ok':''} ${s1?'':'dim'}"><h3><span class="n">${s2?'✓':2}</span>Log the session</h3>${s2?`<p class="small">${a.conducted} classes · ${a.present} students${a.note?' · '+esc(a.note):''}</p>`:s1?`
+  <form id="fLog"><div class="grid2" style="gap:8px;grid-template-columns:1fr 1fr"><div><label for="lC">Classes taken</label><input id="lC" type="number" min="0" max="8" value="${a.classes}"></div><div><label for="lP">Students present</label><input id="lP" type="number" min="0" value="${a.classes*40}"></div></div>
+  <label for="lN">Note (optional)</label><input id="lN" placeholder="e.g. projector not working, 1 class shifted"><p style="margin:10px 0 0"><button class="btn pri" type="submit">Save</button></p></form>`:''}</div>
+ <div class="step ${s3?'ok':''} ${s2?'':'dim'}"><h3><span class="n">${s3?'✓':3}</span>Coordinator sign-off</h3>${s3?`<p class="small">${a.sign==='otp'?'OTP confirmed':'Signed'} by ${esc(a.by)}</p>`:s2?`
+  <div class="seg" role="tablist"><button type="button" data-act="sigMode" data-m="otp" class="${sigMode==='otp'?'on':''}">OTP code</button><button type="button" data-act="sigMode" data-m="sig" class="${sigMode==='sig'?'on':''}">Sign on screen</button></div>
+  ${sigMode==='otp'?`<p class="small muted">A 4-digit code was sent to ${esc(k.coord)}. Ask them for it.</p><input id="otp" class="otp" inputmode="numeric" maxlength="4" placeholder="••••"><p class="small muted">Demo: today's code is <b>${a.otp}</b> (the institution portal shows it too).</p><button class="btn pri" data-act="otp">Confirm</button>`:
+  `<p class="small muted">Hand your phone to the coordinator to sign.</p><canvas class="pad" id="pad"></canvas><label for="sN">Name</label><input id="sN" value="${esc(k.coord)}"><p class="row" style="margin:10px 0 0"><button class="btn pri" data-act="sign">Save signature</button><button class="btn" data-act="clearPad">Clear</button></p>`}`:''}</div>
+ <div class="step ${s4?'ok':''} ${s3?'':'dim'}"><h3><span class="n">${s4?'✓':4}</span>Check out</h3>${s4?`<p class="small">Checked out ${esc(a.out)}. Proof sent to office and ${esc(CM[k.cl].name)}.</p>${a.fb?`<p class="small">Student feedback: ${a.fb.avg} ★ (${a.fb.n})</p>`:`<button class="btn sm" data-act="fb">Show feedback QR to students</button>`}`:s3?`<button class="btn pri" data-act="checkout">Check out and send proof</button>`:''}</div>`}
+ <h3 style="margin-top:18px">Coming up</h3>${next.map(d=>{const x=on(tid,d);return`<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="width:92px">${esc(fmtD(d))}</span>${x?`<span><span class="zdot" style="background:${ZM[KM[x.c].zone].c}"></span>${esc(KM[x.c].name)}</span>`:'<span style="color:var(--accInk)">Not assigned yet – office is on it</span>'}</div>`}).join('')}
+ ${inv.map(i=>`<div class="step"><div class="small muted">Online training · ${esc(fmtD(i.d))} ${esc(i.time)}</div><b>${esc(i.title)}</b><div class="row" style="margin-top:8px">${i.rsvp[tid]?`<span class="tag ${i.rsvp[tid]==='yes'?'t-ok':'t-bad'}">You said ${i.rsvp[tid]==='yes'?'yes':'no'}</span><button class="btn sm" data-act="rsvp" data-id="${i.id}" data-v="">Change</button>`:`<button class="btn sm ok" data-act="rsvp" data-id="${i.id}" data-v="yes">I'll join</button><button class="btn sm" data-act="rsvp" data-id="${i.id}" data-v="no">Can't join</button>`}</div></div>`).join('')}
+ <div class="step"><div class="small muted">This season</div><b>${p.cls} verified classes · ${money(p.amount)}</b><div class="small muted">Includes ${p.travel} travel allowance${p.travel===1?'':'s'}. Disputed classes are held until resolved.</div></div>
+ </div>`}
+function afterTrainer(){const c=$('#pad');if(c){sigPad=initPad(c)}
+ const f=$('#selfie');if(f)f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=160;const s=Math.min(im.width,im.height);
+  cv.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,160,160);doCheckin(cv.toDataURL('image/jpeg',.7))};im.src=rd.result};rd.readAsDataURL(file)}}
+function initPad(cv){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#1b2a6b';
+ let down=false,drew=false;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pt(e))};
+ cv.onpointermove=e=>{if(!down)return;x.lineTo(...pt(e));x.stroke();drew=true};cv.onpointerup=cv.onpointercancel=()=>{down=false};
+ return{drew:()=>drew,clear:()=>{x.clearRect(0,0,cv.width,cv.height);drew=false},url:()=>cv.toDataURL('image/png')}}
+function doCheckin(img){const a=on(tid,TODAY);if(!a)return;a.st='live';a.in=nowHM();a.dist=25+Math.floor(Math.random()*90);if(img)a.selfie=img;
+ feed(`${TM[tid].name} checked in at ${KM[a.c].name} (${a.dist} m)`);toast('Checked in. Office can see you are on campus.');rerender()}
+
+/* ---------- INSTITUTION portal ---------- */
+let cid='C1';
+function vClient(){
+ const c=CM[cid],o=bill(cid);const mine=S.A.filter(a=>clientOf(a)===cid);
+ const today=mine.filter(a=>a.d===TODAY);const pend=mine.filter(a=>a.cs==='pending').sort((a,b)=>a.d<b.d?1:-1);
+ const fb=mine.filter(a=>a.fb);const avg=fb.length?(fb.reduce((x,a)=>x+a.fb.avg,0)/fb.length).toFixed(1):'–';
+ const asks=S.requests.filter(r=>r.from==='office'&&r.cl===cid&&r.status==='open');
+ const camps=CAMP.filter(k=>k.cl===cid);
+ return`<div class="row"><label for="cSel" style="margin:0">Viewing as</label><select id="cSel" style="width:auto">${CLIENTS.map(x=>`<option value="${x.id}"${x.id===cid?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ <h1 style="margin-top:12px">${esc(c.name)}: ${o.done} classes delivered this season</h1>
+ <p class="lead">Your live view of every session at your campuses: who came, when, proof of the class, and what students said. Please review within 48 hours; sessions not questioned are approved automatically.</p>
+ <div class="kpis"><div class="kpi"><b>${o.done}</b><span>classes delivered with proof</span></div><div class="kpi"><b>${o.approved}</b><span>approved</span></div>
+ <div class="kpi ${pend.length?'hot':''}"><b>${pend.length}</b><span>sessions waiting for your review</span></div><div class="kpi"><b>${avg} ★</b><span>average student feedback</span></div></div>
+ <div class="grid2"><div>
+ <h2>Today at your campuses</h2>${today.length?`<table class="stack"><thead><tr><th>Campus</th><th>Trainer</th><th>Status</th><th>Sign-off code</th></tr></thead><tbody>${today.map(a=>`<tr><td>${esc(KM[a.c].name)}</td><td>${esc(TM[a.t].name)}</td><td>${a.st==='scheduled'?'<span class="tag">Expected 09:00</span>':a.st==='live'?`<span class="tag t-ok">On campus since ${esc(a.in)}</span>`:stTag(a)}</td><td><b>${a.otp}</b></td></tr>`).join('')}</tbody></table><p class="small muted">The code goes to each campus coordinator's phone. They give it to the trainer only after the classes are done.</p>`:'<p class="muted">No trainers at your campuses today.</p>'}
+ ${asks.map(r=>`<div class="card" style="margin-top:12px"><h3>${esc(TM[r.t].name)}${TM[r.t].star?' ★':''} is free from ${esc(fmtD(r.fromDate))}</h3><p class="small muted">Where should they go next?</p><button class="btn pri sm" data-act="alloc" data-id="${r.id}">Allocate to a campus</button></div>`).join('')}
+ <h2>Need trainers?</h2><form id="fReq" class="card"><label for="rC">Campus</label><select id="rC">${camps.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>
+ <div class="grid2" style="gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><label for="rD">From</label><input id="rD" type="date" value="${addDays(TODAY,5)}"></div><div><label for="rN">Days</label><input id="rN" type="number" min="1" max="10" value="2"></div><div><label for="rK">Trainers</label><input id="rK" type="number" min="1" max="10" value="1"></div></div>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="rS" style="width:auto;min-height:0"> Star trainer for top batches</label>
+ <label for="rX">Note</label><input id="rX" placeholder="Batches, timings"><p style="margin:12px 0 0"><button class="btn pri" type="submit">Send request</button></p></form></div>
+ <div><h2>Waiting for your review</h2>${pend.length?`<table class="stack"><thead><tr><th>Date</th><th>Campus</th><th>Trainer</th><th class="n">Classes</th><th></th></tr></thead><tbody>${pend.map(a=>`<tr><td>${esc(fmtS(a.d))}</td><td>${esc(KM[a.c].name)}</td><td>${esc(TM[a.t].name)}</td><td class="n">${a.conducted}</td><td><button class="btn sm" data-act="cproof" data-id="${a.id}">View proof</button></td></tr>`).join('')}</tbody></table>
+ <p class="row" style="margin-top:10px"><button class="btn ok" data-act="approveAll">Approve all ${pend.length}</button></p>`:'<p class="muted">Nothing to review. All caught up.</p>'}
+ <h2>Season statement</h2><table><tbody><tr><td>Classes delivered</td><td class="n">${o.done}</td></tr><tr><td>Approved (incl. auto)</td><td class="n">${o.approved}</td></tr><tr><td>Waiting for review</td><td class="n">${o.pending}</td></tr><tr><td>Disputed by you</td><td class="n">${o.disputed}</td></tr><tr><td><b>Billable at ${money(c.rate)}/class</b></td><td class="n"><b>${money(o.amount)}</b></td></tr></tbody></table></div></div>`}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(e.target.id==='dlg'){closeDlg();return}if(!b)return;
+ const act=b.dataset.act,a=b.dataset.id?S.A.find(x=>x.id===b.dataset.id):null;
+ const A={
+  close:closeDlg,
+  nudge:()=>{send(TM[a.t].name,`Reminder: you are due at ${KM[a.c].name} at 09:00. Please check in with a selfie when you reach.`);feed('Reminder sent to '+TM[a.t].name);toast('WhatsApp reminder queued');rerender()},
+  assign:()=>{openDlg(assignForm(b.dataset.t,b.dataset.d));travelWarn()},
+  slot:()=>openDlg(proofHTML(a,'office')),
+  proof:()=>openDlg(proofHTML(a,'office')),
+  cproof:()=>openDlg(proofHTML(a,'client')),
+  cancel:()=>{S.A=S.A.filter(x=>x!==a);send(TM[a.t].name,`Change: your ${fmtS(a.d)} visit to ${KM[a.c].name} is cancelled. New plan will follow.`);feed(`Cancelled ${TM[a.t].name} on ${fmtS(a.d)}`);closeDlg();toast('Cancelled and trainer told');rerender()},
+  askAlloc:()=>{const d=b.dataset.d;let n=0;TR.filter(t=>isFree(t.id,d)).forEach((t,i)=>{if(S.requests.some(r=>r.from==='office'&&r.t===t.id&&r.status==='open'))return;
+    const cl=CLIENTS[i%2].id;S.requests.push({id:'R'+Date.now().toString(36)+i,from:'office',cl,t:t.id,fromDate:d,status:'open'});send(CM[cl].name,`${t.name} is free from ${fmtS(d)}. Please allocate a campus in your portal.`);n++});
+    feed(`Asked institutions to allocate ${n} free trainer${n===1?'':'s'}`);toast(n?`${n} requests sent. Each institution sees them in its portal.`:'Already asked');rerender()},
+  fillReq:()=>{const r=S.requests.find(x=>x.id===b.dataset.id);const days=[];let x=r.fromDate;while(days.length<r.days){if(dow(x)!==0)days.push(x);x=addDays(x,1)}
+    const ok=TR.filter(t=>(!r.star||t.star)&&days.every(d=>isFree(t.id,d)));
+    openDlg(`<h3>${esc(KM[r.campus].name)}: pick ${r.count} trainer${r.count>1?'s':''}</h3><p class="small muted">${ok.length} trainers are free on all ${days.length} days. Same-zone trainers first.</p>
+    <form id="fFill" data-id="${r.id}">${ok.sort((p,q)=>(p.zone===KM[r.campus].zone?0:1)-(q.zone===KM[r.campus].zone?0:1)).map(t=>`<label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" value="${t.id}" style="width:auto;min-height:0">${esc(t.name)}${t.star?' ★':''} <span class="small muted">${zTag(t.zone)}</span></label>`).join('')||'<p>No one is free on all days.</p>'}
+    <p class="row" style="margin-top:14px"><button class="btn pri" type="submit">Assign and notify</button><button class="btn" type="button" data-act="close">Cancel</button></p></form>`)},
+  compare:()=>{const v=$('#cl-'+b.dataset.c).value;if(v==='')return;claim[b.dataset.c]=+v;const c=CM[b.dataset.c];$('#cmp-'+c.id).innerHTML=cmpHTML(c,bill(c.id),+v)},
+  invoice:()=>{const c=CM[b.dataset.c],o=bill(c.id);const g=o.amount*0.18;
+    openDlg(`<h3>Invoice preview – ${esc(c.name)}</h3><p class="small muted">Season to ${esc(fmtD(TODAY))}. Draft only.</p><table><tbody>
+    <tr><td>Training classes delivered and approved</td><td class="n">${o.approved} × ${money(c.rate)}</td><td class="n">${money(o.approved*c.rate)}</td></tr>
+    <tr><td>Delivered, awaiting review (auto-approve in 48 h)</td><td class="n">${o.pending} × ${money(c.rate)}</td><td class="n">${money(o.pending*c.rate)}</td></tr>
+    <tr><td>GST 18%</td><td></td><td class="n">${money(g)}</td></tr><tr><td><b>Total</b></td><td></td><td class="n"><b>${money(o.amount+g)}</b></td></tr></tbody></table>
+    <p class="small muted">${o.disputed} disputed classes are left out until resolved. Each line links to its evidence in the client portal.</p><p><button class="btn" data-act="close">Close</button></p>`)},
+  csv:()=>{const o=bill(b.dataset.c);const rows=[['Date','Campus','Trainer','Classes','Check-in','Check-out','GPS distance m','Sign-off','Signed by','Feedback','Status']]
+    .concat(o.sessions.filter(a=>a.st==='done').map(a=>[a.d,KM[a.c].name,TM[a.t].name,a.conducted,a.in,a.out,a.dist,a.sign==='otp'?'OTP':'Signature',a.by,a.fb?a.fb.avg:'',a.cs]));
+    const txt=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>toast(`Copied ${rows.length-1} sessions. Paste into Excel.`),()=>toast('Copy was blocked by the browser'))},
+  remind:()=>{const i=S.invites.find(x=>x.id===b.dataset.id);const n=TR.filter(t=>inAud(t,i.aud)&&!i.rsvp[t.id]).length;send(n+' trainers',`Reminder: ${i.title}, ${fmtS(i.d)} ${i.time}. Tap Yes or No in your Trainer Desk link.`);feed(`Reminder for "${i.title}" sent to ${n}`);toast(`Reminder queued for ${n} trainers`);rerender()},
+  reply:()=>{a.cs='pending';a.resp=`Check-in ${a.in} with selfie, ${a.dist} m from campus, ${a.sign==='otp'?'OTP':'signature'} by ${a.by}, feedback ${a.fb?a.fb.avg+' ★':'n/a'}`;
+    send(CM[clientOf(a)].name,`About your dispute on ${fmtS(a.d)} at ${KM[a.c].name}: proof attached. Please re-review in your portal.`);feed('Proof sent back on a disputed session');closeDlg();toast('Proof sent. Back to awaiting review.');rerender()},
+  approve:()=>{a.cs='approved';feed(`${CM[clientOf(a)].name} approved ${fmtS(a.d)} at ${KM[a.c].name}`);closeDlg();toast('Approved');rerender()},
+  approveAll:()=>{const p=S.A.filter(x=>clientOf(x)===cid&&x.cs==='pending');p.forEach(x=>x.cs='approved');feed(`${CM[cid].name} approved ${p.length} sessions`);toast(`${p.length} sessions approved`);rerender()},
+  dispute:()=>openDlg(`<h3>Raise a dispute</h3><p class="small muted">${esc(TM[a.t].name)} · ${esc(KM[a.c].name)} · ${esc(fmtD(a.d))}</p><form id="fDisp" data-id="${a.id}"><label for="dR">Reason</label><select id="dR">${DISPUTE.map(d=>`<option>${esc(d)}</option>`).join('')}</select><label for="dN">Details</label><input id="dN" placeholder="What happened?"><p class="row" style="margin-top:14px"><button class="btn pri" type="submit">Send to training company</button><button class="btn" type="button" data-act="close">Cancel</button></p></form>`),
+  alloc:()=>{const r=S.requests.find(x=>x.id===b.dataset.id);openDlg(assignForm(r.t,r.fromDate,CAMP.find(k=>k.cl===r.cl).id));$('#fAssign').dataset.req=r.id;
+    const sel=$('#aC');[...sel.querySelectorAll('option')].forEach(o=>{if(KM[o.value].cl!==r.cl)o.remove()});[...sel.querySelectorAll('optgroup')].forEach(g=>{if(!g.children.length)g.remove()});travelWarn()},
+  checkin:()=>doCheckin(null),
+  sigMode:()=>{sigMode=b.dataset.m;route()},
+  clearPad:()=>sigPad&&sigPad.clear(),
+  otp:()=>{const x=on(tid,TODAY);if($('#otp').value.trim()!==x.otp){toast('Code does not match. Ask the coordinator again.');return}
+    x.sign='otp';x.by=KM[x.c].coord;feed(`OTP sign-off at ${KM[x.c].name}`);toast('Sign-off confirmed');rerender()},
+  sign:()=>{const x=on(tid,TODAY);if(!sigPad||!sigPad.drew()){toast('Please sign in the box first');return}x.sign='sig';x.by=$('#sN').value||KM[x.c].coord;x.sigImg=sigPad.url();feed(`Signature sign-off at ${KM[x.c].name}`);toast('Signature saved');rerender()},
+  checkout:()=>{const x=on(tid,TODAY);x.st='done';x.out=nowHM();x.cs='pending';send(CM[KM[x.c].cl].name,`${TM[tid].name} finished ${x.conducted} classes at ${KM[x.c].name}. Proof is in your portal.`);
+    feed(`${TM[tid].name} checked out at ${KM[x.c].name}: ${x.conducted} classes, proof sent`);toast('Proof sent to office and institution');rerender()},
+  fb:()=>{const x=on(tid,TODAY);x.fb={avg:+(4+Math.random()*.9).toFixed(1),n:x.present?Math.max(10,Math.round(x.present*.6)):30};toast('Demo: '+x.fb.n+' students answered the QR form');rerender()},
+  rsvp:()=>{const i=S.invites.find(x=>x.id===b.dataset.id);if(b.dataset.v)i.rsvp[tid]=b.dataset.v;else delete i.rsvp[tid];rerender()}
+ };
+ if(A[act]){e.preventDefault();A[act]()}
+});
+document.addEventListener('change',e=>{
+ const id=e.target.id;
+ if(id==='zf'){zf=e.target.value;route()}
+ if(id==='sfCl'){sf.cl=e.target.value;route()} if(id==='sfSt'){sf.st=e.target.value;route()}
+ if(id==='tSel'){tid=e.target.value;sigMode='otp';route()} if(id==='cSel'){cid=e.target.value;route()}
+ if(id==='aC')travelWarn();
+});
+document.addEventListener('input',e=>{if(e.target.id==='sfQ'){sf.q=e.target.value;clearTimeout(window._q);window._q=setTimeout(()=>{route();const q=$('#sfQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id==='fAssign'){const n=makeAssign(f.dataset.t,f.dataset.d,$('#aC').value,+$('#aN').value,+$('#aK').value,$('#aB').value,$('#aT').value);
+  if(f.dataset.req){const r=S.requests.find(x=>x.id===f.dataset.req);if(r)r.status='done';send('Office',`${CM[cid].name} allocated ${TM[f.dataset.t].name} to ${KM[$('#aC').value].name}.`)}
+  closeDlg();toast(n?`Assigned for ${n} day${n>1?'s':''}. WhatsApp sent to trainer.`:'That day is already booked');rerender()}
+ if(f.id==='fFill'){const r=S.requests.find(x=>x.id===f.dataset.id);const ids=[...f.querySelectorAll('input:checked')].map(i=>i.value);
+  ids.forEach(t=>makeAssign(t,r.fromDate,r.campus,r.days,3,BATCH[0],TOPIC[0]));if(ids.length>=r.count)r.status='done';
+  if(ids.length)send(CM[r.cl].name,`Confirmed: ${ids.map(t=>TM[t].name).join(', ')} for ${KM[r.campus].name} from ${fmtS(r.fromDate)}.`);
+  closeDlg();toast(`${ids.length} trainer${ids.length===1?'':'s'} assigned and told`);rerender()}
+ if(f.id==='fLog'){const x=on(tid,TODAY);x.conducted=Math.max(0,+$('#lC').value);x.present=+$('#lP').value;x.note=$('#lN').value.trim();x.logged=true;rerender()}
+ if(f.id==='fDisp'){const x=S.A.find(a=>a.id===f.dataset.id);x.cs='disputed';x.why=$('#dR').value+($('#dN').value?': '+$('#dN').value:'');
+  send('Office',`${CM[clientOf(x)].name} disputed ${fmtS(x.d)} at ${KM[x.c].name}: ${x.why}`);feed(`Dispute raised on ${TM[x.t].name}, ${fmtS(x.d)}`);closeDlg();toast('Dispute sent. The training company must reply with proof.');rerender()}
+ if(f.id==='fInv'){const i={id:'I'+Date.now().toString(36),title:$('#iT').value,d:$('#iD').value,time:$('#iH').value,aud:$('#iA').value,rsvp:{}};S.invites.push(i);
+  const n=TR.filter(t=>inAud(t,i.aud)).length;send(n+' trainers',`Online training: ${i.title}, ${fmtS(i.d)} at ${i.time}. Tap to say if you can join.`);feed(`Invite "${i.title}" sent to ${n} trainers`);toast(`Invite sent to ${n} trainers`);rerender()}
+ if(f.id==='fReq'){const r={id:'R'+Date.now().toString(36),from:'client',cl:cid,campus:$('#rC').value,fromDate:$('#rD').value,days:Math.max(1,+$('#rN').value),count:Math.max(1,+$('#rK').value),star:$('#rS').checked,note:$('#rX').value,status:'open'};
+  S.requests.push(r);send('Office',`${CM[cid].name} needs ${r.count} trainer(s) at ${KM[r.campus].name} from ${fmtS(r.fromDate)}.`);feed(`${CM[cid].name} requested ${r.count} trainer(s)`);toast('Request sent. You will see the names once assigned.');rerender()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+$('#reset').onclick=()=>{S=gen();S.gen=TODAY;tid='T02';cid='C1';toast('Demo reset to fresh dummy data');rerender()};
+save();route();
+}
+</script>
+</body>
+</html>
