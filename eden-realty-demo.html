@@ -797,7 +797,7 @@ function signOut(){if(ME){audit(`${ME.name} signed out`);save()}writeSess(null);
 function renderNav(){const q=UI.navQ.toLowerCase();const ok=allowed();const groups={};const top=[];
   MODS.filter(m=>ok.includes(m[0])&&(!q||m[1].toLowerCase().includes(q))).forEach(m=>m[4]?(groups[m[4]]=groups[m[4]]||[]).push(m):top.push(m));
   const cnt=k=>k==='followups'?myLeads().filter(l=>fuState(l)==='overdue'||fuState(l)==='today').length:k==='leads'?myLeads().filter(notContacted).length:k==='collections'?S.bookings.filter(b=>bkOverdue(b)>0).length:k==='rentals'?S.rentals.filter(rentLate).length:0;
-  const link=m=>{const c=cnt(m[0]);const on=UI.route===m[0]||(UI.route==='lead'&&m[0]==='leads');return`<a href="#${m[0]}" class="${on?'on':''} ${m[4]?'':'toplink'}" title="${m[1]}" onclick="event.preventDefault();nav('${m[0]}')"><span class="ico" style="background:${m[3]};color:#fff;box-shadow:0 2px 6px ${m[3]}55">${ic(m[2])}</span><span class="lbl">${m[1]}</span>${m[0]==='ai'?'<span class="ai-new">AI</span>':''}${c?`<span class="cnt">${c}</span>`:''}</a>`};
+  const link=m=>{const c=cnt(m[0]);const on=UI.route===m[0]||(UI.route==='lead'&&m[0]==='leads');return`<a href="#${m[0]}" class="${on?'on':''} ${m[4]?'':'toplink'}" title="${m[1]}" onclick="event.preventDefault();nav('${m[0]}')"><span class="ico" style="background:${m[3]};color:#fff;box-shadow:0 2px 6px ${m[3]}55">${ic(m[2])}</span><span class="lbl">${m[1]}</span>${m[0]==='ai'?'<span class="ai-new" title="Premium Feature">PREMIUM</span>':''}${c?`<span class="cnt">${c}</span>`:''}</a>`};
   $('#nav').innerHTML=top.map(link).join('')+Object.entries(groups).map(([g,list])=>`<div class="grp ${UI.closed[g]&&!q?'closed':''}"><div class="gh" title="${g}" onclick="UI.closed['${g}']=!UI.closed['${g}'];renderNav()">${ic(GROUP_ICON[g])}<span class="lbl">${g}</span>${ic('chevron-down').replace('<i ','<i class="chev" ')}</div><div class="items">${list.map(link).join('')}</div></div>`).join('');
   $('#logoTile').innerHTML=LOGO_SVG;
   $('#meav').outerHTML=av(ME.name).replace('class="av ','id="meav" class="av ');$('#mename').textContent=ME.name;$('#merole').textContent=ME.role;
@@ -1813,15 +1813,16 @@ function aiProjects(){return S.projects.filter(p=>p.status!=='Completed').map(p=
     const months=bk30?Math.ceil(av/bk30):null;return{p,av,tot:U.length,bk30,months}}).sort((a,b)=>(b.months||99)-(a.months||99))}
 
 /* ---------- UI pieces ---------- */
+const aiPrem=()=>`<span class="ai-prem" title="Part of the Marigold AI add-on">${ic('crown')}Premium Feature</span>`;
 const aiBadge=(t='Marigold AI')=>`<span class="ai-chip">${ic('sparkles')}${t}</span>`;
 function aiActRow(x,i){const l=x.l,n=aiNext(l);return`<div class="ai-act">
   <div class="ai-rank">${i+1}</div>
   <div class="ai-act-b"><div class="ai-act-t"><a onclick="openLead('${l.id}')">${esc(l.name)}</a> ${pill(l.status)} <span class="ai-win" style="--w:${aiWinCol(x.p)}">${x.p}% chance</span>${x.v?`<span class="ai-val">${lakh(x.v)}</span>`:''}</div>
   <div class="ai-act-n">${ic(n[0])}<b>${n[1]}:</b> ${n[2]}</div></div>
-  <div class="ai-act-btn">${callBtn(l.mobile,false)}<button class="btn" style="color:#128C4B" onclick="aiWa('${l.id}')">${ic('message-circle')}AI reply</button></div></div>`}
+  <div class="ai-act-btn">${callBtn(l.mobile,false)}<button class="btn" style="color:#128C4B" title="Premium Feature" onclick="aiWa('${l.id}')">${ic('message-circle')}AI reply ${ic('crown')}</button></div></div>`}
 function aiHomeCard(L){const s=aiStats(),top=aiActions(L).slice(0,3);if(!s.open.length)return'';
   return`<div class="card ai-home sec">
-  <div class="ai-home-h"><div>${aiBadge('Marigold AI · Today\'s brief')}<h3>${s.closeable.length?`${s.closeable.length} buyers are ready to close: ${lakh(s.closeVal)} in deals this month`:`Your pipeline: ${lakh(s.pipe)} expected`}</h3>
+  <div class="ai-home-h"><div>${aiBadge('Marigold AI · Today\'s brief')} ${aiPrem()}<h3>${s.closeable.length?`${s.closeable.length} buyers are ready to close: ${lakh(s.closeVal)} in deals this month`:`Your pipeline: ${lakh(s.pipe)} expected`}</h3>
     <p>AI checked ${s.open.length} open buyers${canSeeAll()?` and ${S.bookings.length} bookings`:''} this morning. Do these first.</p></div>
   <div class="ai-home-k">
     <div style="--c:#16A34A"><b>${lakh(s.closeVal)}</b><small>Ready to close</small></div>
@@ -1830,11 +1831,11 @@ function aiHomeCard(L){const s=aiStats(),top=aiActions(L).slice(0,3);if(!s.open.
   ${top.map(aiActRow).join('')}
   <div class="ai-home-f"><button class="btn pri" onclick="nav('ai')">${ic('sparkles')}Open AI Sales Coach</button><button class="btn" onclick="aiBriefWa()">${ic('send')}Send brief to my WhatsApp</button><span class="ai-trial">${ic('eye')}AI demo preview</span></div></div>`}
 function aiLeadBox(l){if(!aiOpen(l))return'';const p=aiWin(l),n=aiNext(l),lt=aiLastTouch(l);
-  return`<div class="sec ai-lead"><div class="ai-lead-h">${aiBadge('AI next step')}<span class="ai-win" style="--w:${aiWinCol(p)}">${p}% chance to book</span><span class="ai-val">Last contact: ${lt?lt+' day'+(lt>1?'s':'')+' ago':'today'}</span></div>
+  return`<div class="sec ai-lead"><div class="ai-lead-h">${aiBadge('AI next step')}${aiPrem()}<span class="ai-win" style="--w:${aiWinCol(p)}">${p}% chance to book</span><span class="ai-val">Last contact: ${lt?lt+' day'+(lt>1?'s':'')+' ago':'today'}</span></div>
   <div class="ai-lead-b">${vzRing(p,aiWinCol(p),p+'%','win',84,10)}<div><b>${ic(n[0])}${n[1]}</b><p>${n[2]}</p>
   <div class="qa"><button class="btn" style="color:#128C4B" onclick="aiWa('${l.id}')">${ic('message-circle')}AI WhatsApp reply</button><button class="btn" onclick="aiWa('${l.id}','ta')">${ic('languages')}Tamil reply</button></div></div></div></div>`}
 function aiWa(id,lang){const l=lead(id);if(!l)return;const msg=aiDraft(l,lang);
-  openModal(`${ic('sparkles')}AI reply for ${esc(l.name)}`,`<div class="help">${ic('sparkles')}<div>Marigold AI wrote this from the buyer's stage, need and area. Edit anything before sending.</div></div>
+  openModal(`${ic('sparkles')}AI reply for ${esc(l.name)} ${aiPrem()}`,`<div class="help">${ic('sparkles')}<div>Marigold AI wrote this from the buyer's stage, need and area. Edit anything before sending.</div></div>
   <textarea id="ai_m" rows="7" style="width:100%;margin-top:10px">${esc(msg)}</textarea>
   <div class="qa" style="margin-top:8px"><button class="btn" onclick="$('#ai_m').value=aiDraft(lead('${id}'),'${lang==='ta'?'en':'ta'}')">${ic('languages')}Switch to ${lang==='ta'?'English':'Tamil'}</button></div>`,
   `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" style="background:#128C4B;border-color:#128C4B" onclick="aiSendWa('${id}')">${ic('send')}Open in WhatsApp</button>`)}
@@ -1861,77 +1862,79 @@ function aiAskFree(){const v=($('#ai_free').value||'').toLowerCase();if(!v)retur
   const k=/call|first|today|priority/.test(v)?'call':/cold|slip|lose deal|follow/.test(v)?'cold':/ad|source|facebook|google|magicbricks|99acres|marketing/.test(v)?'src':/agent|team|staff|sales ?man/.test(v)?'agent':/money|pay|due|collect|overdue/.test(v)?'money':/project|stock|unit|plot|unsold/.test(v)?'proj':/lost|why|reason/.test(v)?'lost':'other';
   $('#ai_ans').innerHTML=`<div class="ai-bub q">${esc($('#ai_free').value)}</div><div class="ai-bub a">${aiBadge()}<div>${aiAnswer(k)}</div></div>`;$('#ai_free').value=''}
 /* upsell */
-function aiPlans(){openModal(`${ic('sparkles')}Turn on Marigold AI`,`<p style="margin:0 0 12px;color:var(--mut)">Your AI sales coach reads your CRM every morning and tells your team exactly who to call, what to say and where money is leaking. Pick a plan. You can change or cancel any month.</p>
-  <div class="ai-plans">${AI_PLANS.map(p=>`<div class="ai-plan ${p.best?'best':''}" style="--pc:${p.col}">${p.best?'<div class="ai-best">Most popular</div>':''}<h4>${p.name}</h4><small>${p.tag}</small><div class="ai-price">₹${p.price.toLocaleString('en-IN')}<span>/month</span></div>
-    <ul>${p.items.map(i=>`<li>${ic('check')}${i}</li>`).join('')}</ul><button class="btn ${p.best?'pri':''}" onclick="aiRequest('${p.id}')">Choose ${p.name}</button></div>`).join('')}</div>
-  <div class="help" style="margin-top:12px">${ic('shield-check')}<div>Your data stays private. Phone numbers are hidden before anything goes to the AI, and the AI only suggests. Your team decides and sends.</div></div>`,'','wide')}
-function aiRequest(id){const p=AI_PLANS.find(x=>x.id===id);S.aiReq={plan:id,at:nowISO(),by:ME.name};save();closeModal();toast(`${p.name} requested. Marigold will call you to switch it on.`,'sparkles');rerender()}
+function aiPlans(){openModal(`${ic('sparkles')}Turn on Marigold AI ${aiPrem()}`,`<p style="margin:0 0 12px;color:var(--mut)">Your AI sales coach reads your CRM every morning and tells your team exactly who to call, what to say and where money is leaking. For plans, pricing and full details, ask Marigold Enterprises.</p>
+  <div class="ai-plans">${AI_PLANS.map(p=>`<div class="ai-plan ${p.best?'best':''}" style="--pc:${p.col}">${p.best?'<div class="ai-best">Most popular</div>':''}<h4>${p.name}</h4><small>${p.tag}</small><div class="ai-price"><span>Price on request</span></div>
+    <ul>${p.items.map(i=>`<li>${ic('check')}${i}</li>`).join('')}</ul><button class="btn ${p.best?'pri':''}" onclick="aiRequest('${p.id}')">Ask about ${p.name}</button></div>`).join('')}</div>
+  <div class="help" style="margin-top:12px">${ic('phone')}<div><b>Ask Marigold Enterprises</b> for pricing, a live walkthrough with your own data, and which plan fits your team.</div></div><div class="help" style="margin-top:8px">${ic('shield-check')}<div>Your data stays private. Phone numbers are hidden before anything goes to the AI, and the AI only suggests. Your team decides and sends.</div></div>`,'','wide')}
+function aiRequest(id){const p=AI_PLANS.find(x=>x.id===id);S.aiReq={plan:id,at:nowISO(),by:ME.name};save();closeModal();toast(`Thanks! Marigold Enterprises will call you with ${p.name} details.`,'sparkles');rerender()}
 
 /* ---------- the AI page ---------- */
 PAGES.ai=()=>{const s=aiStats(),acts=aiActions(s.L),own=canSeeAll();const req=S.aiReq&&AI_PLANS.find(p=>p.id===S.aiReq.plan);
   return`${modHead('ai','Your AI sales coach. Reads every lead, visit and payment and tells your team what to do next.',`<button class="btn" onclick="aiBriefWa()">${ic('send')}Brief to WhatsApp</button><button class="btn pri" onclick="aiPlans()">${ic('zap')}${req?'Change AI plan':'Activate AI'}</button>`)}
-  <div class="card ai-hero sec"><div>${aiBadge(req?req.name+' requested':'AI demo preview')}<h2>AI found <span>${lakh(s.closeVal)}</span> you can close this month</h2>
+  <div class="card ai-hero sec"><div>${aiBadge(req?req.name+' requested':'AI demo preview')} ${aiPrem()}<h2>AI found <span>${lakh(s.closeVal)}</span> you can close this month</h2>
     <p>${s.closeable.length} buyers are ready to book. ${s.cold.length} more (${lakh(s.coldVal)}) are going cold and need a call today.${own&&s.owed?` ${lakh(s.owed)} of payments are overdue.`:''}</p></div>
     <div class="ai-hero-k"><div>${vzRing(pct(s.closeable.length,s.open.length||1),'#16A34A',s.closeable.length,'ready',96,11)}<small>Ready to close</small></div><div>${vzRing(pct(s.cold.length,s.open.length||1),'#EF4444',s.cold.length,'cold',96,11)}<small>Going cold</small></div><div>${vzRing(100,'#8B5CF6',lakh(s.pipe).replace('₹',''),'expected',96,11)}<small>Expected sales</small></div></div></div>
   <div class="grid g2 sec ai-cols">
-   <div class="card"><h3 class="ai-h">${ic('target')}Do these first today <small>ranked by chance to book × deal size × urgency</small></h3>${acts.slice(0,7).map(aiActRow).join('')||'<p class="empty">No open buyers.</p>'}</div>
-   <div class="card ai-ask"><h3 class="ai-h">${ic('message-square-text')}Ask Marigold AI</h3>
+   <div class="card"><h3 class="ai-h">${aiPrem()}${ic('target')}Do these first today <small>ranked by chance to book × deal size × urgency</small></h3>${acts.slice(0,7).map(aiActRow).join('')||'<p class="empty">No open buyers.</p>'}</div>
+   <div class="card ai-ask"><h3 class="ai-h">${aiPrem()}${ic('message-square-text')}Ask Marigold AI</h3>
     <div class="ai-qs">${AI_QS.map(q=>`<button class="ai-q ${UI.aiQ===q[1]?'on':''}" onclick="aiAsk('${q[1]}')">${q[0]}</button>`).join('')}</div>
     <div id="ai_ans" class="ai-ans">${UI.aiQ?`<div class="ai-bub a">${aiBadge()}<div>${aiAnswer(UI.aiQ)}</div></div>`:`<div class="ai-bub a">${aiBadge()}<div>Good morning ${esc((ME.name||'').split(' ')[0])}! Ask me anything about your buyers, team or money, in English or Tamil.</div></div>`}</div>
-    <div class="ai-in"><input id="ai_free" placeholder="Type a question, e.g. which leads are going cold?" onkeydown="if(event.key==='Enter')aiAskFree()"><button class="btn pri" onclick="aiAskFree()">${ic('send')}</button></div></div></div>
+    <div class="ai-in"><input id="ai_free" class="inp" placeholder="Type a question, e.g. which leads are going cold?" onkeydown="if(event.key==='Enter')aiAskFree()"><button class="btn pri" onclick="aiAskFree()">${ic('send')}</button></div></div></div>
   ${own?aiOwnerBlocks():''}
-  <div class="card ai-up sec"><div><h3>${ic('rocket')}Everything above runs on your own data, every morning</h3><p>AI Starter from ₹${AI_PLANS[0].price.toLocaleString('en-IN')}/month. One extra booking pays for years of AI.</p></div><button class="btn pri" onclick="aiPlans()">${ic('zap')}See AI plans</button></div>`};
+  <div class="card ai-up sec"><div><h3>${aiPrem()}${ic('rocket')}Everything above runs on your own data, every morning</h3><p>Ask Marigold Enterprises for plans, pricing and details. One extra booking can pay for the AI many times over.</p></div><button class="btn pri" onclick="aiPlans()">${ic('phone')}Ask Marigold for details</button></div>`};
 function aiOwnerBlocks(){const src=aiSources(),ag=aiAgents(),lost=aiLost(),pr=aiProjects();const mx=Math.max(1,...src.map(r=>r.n));
   return`<div class="grid g2 sec ai-cols">
-  <div class="card"><h3 class="ai-h">${ic('megaphone')}Ad money check <small>which lead sources turn into bookings</small></h3>
+  <div class="card"><h3 class="ai-h">${aiPrem()}${ic('megaphone')}Ad money check <small>which lead sources turn into bookings</small></h3>
    <div class="tw"><table class="tbl"><thead><tr><th>Source</th><th>Leads</th><th>Booked</th><th>Book %</th><th>AI says</th></tr></thead><tbody>${src.map(r=>`<tr><td><b>${esc(r.src)}</b><div class="ai-bar"><i style="width:${pct(r.n,mx)}%"></i></div></td><td>${r.n}</td><td>${r.bk}</td><td><b>${r.conv}%</b></td><td><span class="pill ${r.verdict[1]}" title="${r.verdict[2]}">${r.verdict[0]}</span></td></tr>`).join('')}</tbody></table></div></div>
-  <div class="card"><h3 class="ai-h">${ic('graduation-cap')}Agent coaching <small>who needs help first</small></h3>${ag.map(a=>`<div class="ai-ag">${av(a.u.name)}<div class="ai-ag-b"><div><b>${esc(a.u.name)}</b> <small>${a.u.role}</small><span class="ai-health" style="--h:${a.health>=70?'#16A34A':a.health>=45?'#F59E0B':'#EF4444'}">${a.health}/100</span></div><div class="ai-bar"><i style="width:${a.health}%;background:${a.health>=70?'#16A34A':a.health>=45?'#F59E0B':'#EF4444'}"></i></div><ul>${a.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div></div>`).join('')}</div></div>
+  <div class="card"><h3 class="ai-h">${aiPrem()}${ic('graduation-cap')}Agent coaching <small>who needs help first</small></h3>${ag.map(a=>`<div class="ai-ag">${av(a.u.name)}<div class="ai-ag-b"><div><b>${esc(a.u.name)}</b> <small>${a.u.role}</small><span class="ai-health" style="--h:${a.health>=70?'#16A34A':a.health>=45?'#F59E0B':'#EF4444'}">${a.health}/100</span></div><div class="ai-bar"><i style="width:${a.health}%;background:${a.health>=70?'#16A34A':a.health>=45?'#F59E0B':'#EF4444'}"></i></div><ul>${a.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div></div>`).join('')}</div></div>
   <div class="grid g2 sec ai-cols">
-  <div class="card"><h3 class="ai-h">${ic('user-x')}Why buyers say no <small>and how to win them back</small></h3>${lost.length?lost.map(x=>`<div class="ai-why"><span class="ai-n">${x.n}</span><div><b>${esc(x.k)}</b><p>${ic('sparkles')}${x.tip}</p></div></div>`).join(''):'<p class="empty">No lost buyers yet.</p>'}</div>
-  <div class="card"><h3 class="ai-h">${ic('building-2')}Stock speed <small>how fast each project is selling</small></h3>${pr.map(x=>`<div class="ai-why"><span class="ai-n" style="background:${x.months&&x.months<=6?'#16A34A':x.months?'#F59E0B':'#EF4444'}">${x.av}</span><div><b>${esc(x.p.name)}</b><p>${x.av} of ${x.tot} unsold · ${x.bk30} booked in 30 days · ${x.months?`sells out in about ${x.months} months`:'no bookings in 30 days. AI suggests a limited-time offer and a site-visit weekend'}</p></div></div>`).join('')||'<p class="empty">No ongoing projects.</p>'}</div></div>`}
+  <div class="card"><h3 class="ai-h">${aiPrem()}${ic('user-x')}Why buyers say no <small>and how to win them back</small></h3>${lost.length?lost.map(x=>`<div class="ai-why"><span class="ai-n">${x.n}</span><div><b>${esc(x.k)}</b><p>${ic('sparkles')}${x.tip}</p></div></div>`).join(''):'<p class="empty">No lost buyers yet.</p>'}</div>
+  <div class="card"><h3 class="ai-h">${aiPrem()}${ic('building-2')}Stock speed <small>how fast each project is selling</small></h3>${pr.map(x=>`<div class="ai-why"><span class="ai-n" style="background:${x.months&&x.months<=6?'#16A34A':x.months?'#F59E0B':'#EF4444'}">${x.av}</span><div><b>${esc(x.p.name)}</b><p>${x.av} of ${x.tot} unsold · ${x.bk30} booked in 30 days · ${x.months?`sells out in about ${x.months} months`:'no bookings in 30 days. AI suggests a limited-time offer and a site-visit weekend'}</p></div></div>`).join('')||'<p class="empty">No ongoing projects.</p>'}</div></div>`}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 .ai-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff;background:linear-gradient(90deg,#8B5CF6,#EC4899);letter-spacing:.2px}
 .ai-chip svg{width:13px;height:13px}
-.ai-home{border:0;background:linear-gradient(135deg,#F5F3FF 0%,#FDF2F8 55%,#FFF 100%);box-shadow:0 0 0 1.5px #DDD6FE,0 8px 24px rgba(139,92,246,.10)}
+.ai-home{padding:20px 22px;border:0;background:linear-gradient(135deg,#F5F3FF 0%,#FDF2F8 55%,#FFF 100%);box-shadow:0 0 0 1.5px #DDD6FE,0 8px 24px rgba(139,92,246,.10)}
 .ai-home-h{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
 .ai-home-h h3{margin:8px 0 4px;font-size:18px;color:#1E1B4B}.ai-home-h p{margin:0;color:#475569;font-size:13px}
 .ai-home-k{display:flex;gap:10px}.ai-home-k>div{background:#fff;border-radius:12px;padding:10px 14px;min-width:104px;border-top:4px solid var(--c);box-shadow:0 2px 8px rgba(20,30,60,.06)}
 .ai-home-k b{display:block;font-size:18px;color:var(--c)}.ai-home-k small{color:#475569;font-size:11.5px}
-.ai-home-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.ai-trial{margin-left:auto;font-size:12px;color:#7C3AED;font-weight:600;display:inline-flex;gap:5px;align-items:center}.ai-trial svg{width:14px;height:14px}
-.ai-act{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;margin-top:8px;border:1px solid var(--line2)}
+.ai-home-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}.ai-trial{margin-left:auto;font-size:12px;color:#7C3AED;font-weight:600;display:inline-flex;gap:5px;align-items:center}.ai-trial svg{width:14px;height:14px}
+.ai-act{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;border-radius:12px;background:#fff;margin-top:8px;border:1px solid var(--line2)}
 .ai-rank{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#8B5CF6,#EC4899)}
 .ai-act-b{flex:1 1 240px;min-width:0}.ai-act-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ai-act-t a{font-weight:700;cursor:pointer;color:var(--ink)}
 .ai-act-n{font-size:12.5px;color:#475569;margin-top:3px;line-height:1.45}.ai-act-n svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px;color:#8B5CF6}
 .ai-act-btn{display:flex;gap:6px;flex:none;margin-left:auto}
 .ai-win{font-size:11.5px;font-weight:700;color:#fff;background:var(--w);padding:2px 8px;border-radius:99px}.ai-val{font-size:11.5px;color:#475569;font-weight:600}
-.ai-lead{border-radius:12px;padding:12px;background:linear-gradient(135deg,#F5F3FF,#FDF2F8);border:1.5px solid #DDD6FE}
+.ai-lead{border-radius:12px;padding:14px 16px;background:linear-gradient(135deg,#F5F3FF,#FDF2F8);border:1.5px solid #DDD6FE}
 .ai-lead-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ai-lead-b{display:flex;gap:14px;align-items:center}
 .ai-lead-b b{display:flex;gap:6px;align-items:center;color:#1E1B4B}.ai-lead-b p{margin:4px 0 8px;color:#475569;font-size:13px}
 .ai-hero{padding:22px 24px;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:0;color:#fff;background:linear-gradient(120deg,#4C1D95 0%,#7C3AED 45%,#DB2777 100%)}
 .ai-hero h2{margin:10px 0 6px;font-size:24px;color:#fff}.ai-hero h2 span{color:#FDE68A}.ai-hero p{margin:0;color:#fff;opacity:.95;max-width:560px}
 .ai-hero .ai-chip{background:rgba(255,255,255,.2)}
-.ai-hero-k{display:flex;gap:14px}.ai-hero-k>div{background:#fff;border-radius:14px;padding:8px 10px 6px;text-align:center}.ai-hero-k small{display:block;color:#334155;font-weight:600;font-size:11.5px}
-.ai-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}.ai-h svg{color:#8B5CF6}.ai-h small{font-weight:500;color:var(--mut);font-size:12px}
-.ai-ask{display:flex;flex-direction:column}.ai-qs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.ai-hero-k{display:flex;gap:14px}.ai-hero-k>div{background:#fff;border-radius:14px;padding:8px 10px 6px;text-align:center}.ai-hero-k .vz-mid b{color:#1E1B4B}.ai-hero-k .vz-mid small{color:#64748B}.ai-hero-k small{display:block;color:#334155;font-weight:600;font-size:11.5px}
+.ai-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:16px}.ai-h svg{color:#8B5CF6}.ai-h small{font-weight:500;color:var(--mut);font-size:12px}
+.ai-cols{align-items:start}.ai-cols>.card{padding:18px 20px}.ai-ask{display:flex;flex-direction:column}.ai-qs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .ai-q{border:1.5px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}.ai-q:hover,.ai-q.on{background:#8B5CF6;color:#fff;border-color:#8B5CF6}
-.ai-ans{flex:1;min-height:160px;max-height:360px;overflow:auto;background:#FAFAFF;border-radius:12px;padding:10px;border:1px solid var(--line2)}
+.ai-ans{min-height:150px;max-height:420px;overflow:auto;background:#FAFAFF;border-radius:12px;padding:10px;border:1px solid var(--line2)}
 .ai-bub{padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:13.5px;line-height:1.5}.ai-bub.q{background:#8B5CF6;color:#fff;margin-left:20%}
 .ai-bub.a{background:#fff;border:1px solid #EDE9FE;color:var(--ink)}.ai-bub.a>div{margin-top:6px}.ai-bub ol,.ai-bub ul{margin:6px 0 0;padding-left:20px}.ai-bub a{color:#6D28D9;font-weight:700;cursor:pointer}
-.ai-in{display:flex;gap:6px;margin-top:8px}.ai-in input{flex:1}
+.ai-in{display:flex;gap:8px;margin-top:10px;align-items:stretch}.ai-in input{flex:1;min-width:0;height:42px}.ai-in .btn{height:42px}
 .ai-bar{height:6px;background:var(--line2);border-radius:9px;margin-top:4px;overflow:hidden}.ai-bar i{display:block;height:100%;background:linear-gradient(90deg,#8B5CF6,#EC4899);border-radius:9px}
 .ai-ag{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}.ai-ag:last-child{border:0}.ai-ag-b{flex:1}.ai-ag-b ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#475569}
 .ai-health{float:right;font-weight:800;color:var(--h)}
 .ai-why{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}.ai-why:last-child{border:0}.ai-why p{margin:3px 0 0;font-size:12.5px;color:#475569}.ai-why p svg{width:13px;height:13px;color:#8B5CF6;vertical-align:-2px;margin-right:4px}
 .ai-n{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-weight:800;color:#fff;background:#8B5CF6}
-.ai-up{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#FEF3C7,#FCE7F3);border:0}.ai-up h3{display:flex;gap:8px;align-items:center;margin:0 0 4px;color:#1E1B4B}.ai-up p{margin:0;color:#475569}
+.ai-up{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#FEF3C7,#FCE7F3);border:0}.ai-up h3{display:flex;gap:8px;align-items:center;margin:0 0 4px;color:#1E1B4B}.ai-up p{margin:0;color:#475569}
 .ai-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:760px){.ai-plans{grid-template-columns:1fr}}
 .ai-plan{position:relative;border:1.5px solid var(--line);border-top:5px solid var(--pc);border-radius:14px;padding:14px;display:flex;flex-direction:column}.ai-plan.best{border-color:var(--pc);box-shadow:0 10px 30px rgba(139,92,246,.18)}
-.ai-plan h4{margin:0;color:var(--pc);font-size:17px}.ai-plan small{color:var(--mut)}.ai-price{font-size:26px;font-weight:800;margin:10px 0;color:var(--ink)}.ai-price span{font-size:13px;font-weight:500;color:var(--mut)}
+.ai-plan h4{margin:0;color:var(--pc);font-size:17px}.ai-plan small{color:var(--mut)}.ai-price{margin:10px 0}.ai-price span{display:inline-block;font-size:13px;font-weight:700;color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,#fff);padding:4px 10px;border-radius:99px}
 .ai-plan ul{list-style:none;padding:0;margin:0 0 12px;flex:1}.ai-plan li{display:flex;gap:6px;font-size:13px;padding:3px 0}.ai-plan li svg{width:15px;height:15px;color:var(--pc);flex:none;margin-top:2px}
 .ai-best{position:absolute;top:-11px;right:12px;background:var(--pc);color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:99px}
+.ai-prem{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;color:#78350F;background:linear-gradient(90deg,#FDE68A,#FBBF24);box-shadow:0 1px 4px rgba(217,119,6,.3);white-space:nowrap;vertical-align:middle}.ai-prem svg{width:12px;height:12px}
+.ai-h .ai-prem{order:9;margin-left:auto}.ai-up h3 .ai-prem{margin-right:4px}
 .ai-new{margin-left:auto;font-size:10px;font-weight:800;color:#fff;background:linear-gradient(90deg,#8B5CF6,#EC4899);padding:1px 7px;border-radius:99px}
-@media(max-width:700px){.ai-act{flex-wrap:wrap}.ai-act-btn{width:100%}.ai-home-k{width:100%}.ai-home-k>div{flex:1;min-width:0}.ai-hero-k{width:100%;justify-content:space-between}}
+@media(max-width:700px){.cbstrip{padding:14px 16px;gap:12px}.cbstrip>div[style*="flex:1"]{flex:1 1 200px!important;min-width:0}.cbstrip .n{flex:1 1 calc(100% - 60px);gap:10px 20px}.cbstrip>.btn{flex:1 1 100%;justify-content:center}.ai-hero{padding:18px}.ai-hero-k{gap:8px}.ai-hero-k>div{flex:1;min-width:0;padding:10px 6px}.ai-hero-k svg{width:100%;height:auto;max-width:86px}.ai-hero-k small{font-size:11px}.ai-hero-k .vz-mid b{font-size:16px}.ai-home{padding:16px}.ai-home-k{gap:8px}.ai-home-k>*{flex:1;min-width:0;padding:10px}.ai-home-k b{font-size:15px;white-space:nowrap}.ai-home-k small{font-size:11px}}@media(max-width:700px){.ai-act{flex-wrap:wrap}.ai-act-btn{width:100%}.ai-home-k{width:100%}.ai-home-k>div{flex:1;min-width:0}.ai-hero-k{width:100%;justify-content:space-between}}
 </style>`);
 
 /* ---------------- START ---------------- */
