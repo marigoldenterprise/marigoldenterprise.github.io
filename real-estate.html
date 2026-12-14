@@ -212,6 +212,31 @@ td.wrap{white-space:normal;min-width:220px}
 .vz-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line2)}
 .vz-bar i{display:block;height:100%}
 .vz-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 10px;vertical-align:middle}
+.tw-top{overflow-x:auto;overflow-y:hidden;height:14px;position:sticky;top:0;z-index:2;background:var(--card)}
+.tw-top>div{height:1px}
+.pa{border-top:4px solid var(--pri)}
+.mini:has(.mtile){grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mini .mtile{display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px;border:1px solid color-mix(in srgb,var(--mc) 35%,var(--line));border-left:5px solid var(--mc);background:linear-gradient(135deg,color-mix(in srgb,var(--mc) 12%,var(--card)),var(--card) 80%);transition:.12s}
+.mini .mtile>div{border:0;padding:0}
+.mini .mtile:hover{transform:translateY(-1px);box-shadow:0 6px 18px color-mix(in srgb,var(--mc) 25%,transparent)}
+.mini .mtile.on{background:var(--mc);border-color:var(--mc);box-shadow:0 6px 18px color-mix(in srgb,var(--mc) 40%,transparent)}
+.mini .mtile.on small,.mini .mtile.on b{color:#fff}
+.mini .mtile .mi{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--mc);color:#fff}
+.mini .mtile.on .mi{background:rgba(255,255,255,.22)}
+.mini .mtile .mi svg{width:18px;height:18px}
+.mini .mtile small{color:var(--ink2);font-weight:600;font-size:12.5px}
+.mini .mtile b{font-size:22px;color:var(--mc);font-weight:800}
+.pa-about{margin:0 0 12px;color:var(--ink2);line-height:1.55}
+.pa-facts{display:flex;flex-wrap:wrap;gap:8px}
+.pa-facts span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--fc);background:color-mix(in srgb,var(--fc) 11%,var(--card));border:1px solid color-mix(in srgb,var(--fc) 30%,transparent)}
+.pa-facts svg{width:14px;height:14px}
+.pa-h{margin:0 0 8px;font-size:13px;color:var(--ink2)}
+.pa-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.pa-list li{display:flex;gap:7px;align-items:flex-start}
+.pa-list svg{width:14px;height:14px;flex:none;margin-top:2px;color:#16A34A}
+.pa-list.near svg{color:#EF4444}
+.tw-hide{scrollbar-width:none}.tw-hide::-webkit-scrollbar{display:none}
+#nav a .lbl{color:#fff}
 .kpi .l{font-size:13px;color:var(--ink2);font-weight:500}
 .kpi .v{font-size:23px;font-weight:800;margin:6px 0 4px;letter-spacing:-.3px}
 .kpi .s{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
@@ -1046,10 +1071,10 @@ function leaderboard(compact){const list=S.users.filter(u=>u.active&&['Agent','M
 PAGES.leads=()=>{const L=myLeads();const cnt=s=>L.filter(l=>l.status===s).length;
   return modHead('leads',isAgent()?'Your leads from every portal, ad and walk-in, in one place.':'Every enquiry from 99acres, MagicBricks, Housing, NoBroker, ads, walk-ins and partners in one place. Nothing gets lost in WhatsApp.',
     `<button class="btn" onclick="importLeads()">${ic('upload')}Import portal leads</button><button class="btn pri" onclick="newLead()">${ic('user-plus')}New lead</button>`)+
-  `<div class="mini mb">${[['New',cnt('New'),'#2F5BEA'],['In follow-up',cnt('Contacted')+cnt('Visit Scheduled')+cnt('Visited'),'#7C3AED'],['Negotiation',cnt('Negotiation'),'#D97706'],['Booked',cnt('Booked'),'#16A34A']].map(x=>`<div><small>${x[0]}</small><b style="color:${x[2]}">${x[1]}</b></div>`).join('')}</div>
+  `<div class="mini mb">${[['All leads',L.length,'#0F172A','','list'],['New',cnt('New'),'#2F5BEA','New','sparkles'],['In follow-up',cnt('Contacted')+cnt('Visit Scheduled')+cnt('Visited'),'#7C3AED','FU','phone-call'],['Negotiation',cnt('Negotiation'),'#D97706','Negotiation','handshake'],['Booked',cnt('Booked'),'#16A34A','Booked','badge-check']].map(x=>`<div class="mtile ${UI.leadSt===x[3]?'on':''}" style="--mc:${x[2]}" onclick="UI.leadSt='${x[3]}';rerender()" title="Show only: ${x[0]}"><span class="mi">${ic(x[4])}</span><div><small>${x[0]}</small><b>${x[1]}</b></div></div>`).join('')}</div>
   <div class="card"><div class="bar">${fsearch('leadQ','Search name, mobile, area, lead no…','leadBody')}${fsel('leadSt','All stages',STATUSES,'leadBody')}${fsel('leadSrc','All sources',SOURCES,'leadBody')}${fsel('leadType','Any need',['Apartment','Plot','Villa','Independent House','Rent'],'leadBody')}${fsel('leadScore','Any score',['Hot','Warm','Cold','Not asked'],'leadBody')}${canSeeAll()?fsel('leadAgent','All agents',agents().map(u=>[u.id,u.name]),'leadBody'):''}${seg('leadView',[['list','List'],['board','Board']])}</div>
   <div id="leadBody">${leadBody()}</div></div>`};
-function leadFilter(){const q=UI.leadQ.toLowerCase();return myLeads().filter(l=>(!UI.leadSt||l.status===UI.leadSt)&&(!UI.leadSrc||l.source===UI.leadSrc)&&(!UI.leadType||l.type===UI.leadType)&&(!UI.leadScore||lScore(l).t===UI.leadScore)&&(!UI.leadAgent||l.agent===UI.leadAgent)&&(!q||[l.name,l.mobile,l.area,l.id,l.bhk].join(' ').toLowerCase().includes(q))).sort((a,b)=>(slowLead(b)-slowLead(a))||b.created.localeCompare(a.created))}
+function leadFilter(){const q=UI.leadQ.toLowerCase();return myLeads().filter(l=>(!UI.leadSt||l.status===UI.leadSt||(UI.leadSt==='FU'&&['Contacted','Visit Scheduled','Visited'].includes(l.status)))&&(!UI.leadSrc||l.source===UI.leadSrc)&&(!UI.leadType||l.type===UI.leadType)&&(!UI.leadScore||lScore(l).t===UI.leadScore)&&(!UI.leadAgent||l.agent===UI.leadAgent)&&(!q||[l.name,l.mobile,l.area,l.id,l.bhk].join(' ').toLowerCase().includes(q))).sort((a,b)=>(slowLead(b)-slowLead(a))||b.created.localeCompare(a.created))}
 function leadBody(){const L=leadFilter();
   if(UI.leadView==='board')return`<div class="card-b"><div class="kan">${STATUSES.map(s=>{const ls=L.filter(l=>l.status===s);return`<div class="kcol" ondragover="event.preventDefault()" ondrop="dropLead(event,'${s}')"><div class="kh" style="border-color:${ST_COL[s]}"><div class="t">${s}<span>${ls.length}</span></div></div><div class="kbody">${ls.map(l=>`<div class="kc" draggable="true" ondragstart="event.dataTransfer.setData('text',this.dataset.id)" data-id="${l.id}" onclick="openLead('${l.id}')"><div class="t">${esc(l.name)} ${l.hot?'<span class="tag hot">HOT</span>':''}</div><div class="m">${needTxt(l)} · ${esc(l.area)}</div><div class="m">${budgetTxt(l)}</div><div class="f">${srcTag(l.source)}${slowLead(l)?`<span class="late-call">${ic('phone-missed')}${ago(l.created)}</span>`:fuChip(l)}</div></div>`).join('')||'<div class="small muted" style="padding:8px">Drop a lead here</div>'}</div></div>`}).join('')}</div><div class="small muted">Tip: drag a card to another column to change its stage.</div></div>`;
   return`<div class="tw"><table><thead><tr><th>Buyer</th><th>Looking for</th><th>Budget</th><th>Source</th>${canSeeAll()?'<th>Agent</th>':''}<th>Stage</th><th>Call back</th><th class="nos"></th></tr></thead><tbody>${L.map(l=>`<tr class="click" onclick="openLead('${l.id}')"><td><div class="who">${av(l.name)}<div><b>${esc(l.name)} ${scorePill(l)}</b><small>${fmtMob(l.mobile)} · ${l.id}</small></div></div></td><td class="wrap">${needTxt(l)}<div class="small muted">${esc(l.area)}</div></td><td data-v="${l.budgetMax}">${budgetTxt(l)}</td><td>${srcTag(l.source)}<div class="small muted">${ago(l.created)}</div></td>${canSeeAll()?`<td>${esc(uname(l.agent))}</td>`:''}<td>${pill(l.status)}${slowLead(l)?`<div class="late-call">${ic('phone-missed')}Not called yet</div>`:''}</td><td data-v="${l.nextFU||'9999'}">${fuChip(l)}</td><td class="right" style="white-space:nowrap">${callBtn(l.mobile,true,'')} ${waBtn(`waFor('${l.id}','${l.status==='New'?'first':'nudge'}')`,'')}</td></tr>`).join('')||emptyRow(8,'No leads match these filters','search-x')}</tbody></table></div><div class="tfoot muted small" style="padding:10px 16px">${L.length} lead${L.length===1?'':'s'}</div>`}
@@ -1289,7 +1314,7 @@ PAGES.inventory=()=>{if(!UI.proj)UI.proj=S.projects[0].id;const p=project(UI.pro
   return modHead('inventory','Live status of every flat and plot. A unit on hold or booked cannot be promised twice.','')+
   `<div class="grid g2 mb">${S.projects.map(pr=>{const k=unitCounts(pr.id);return`<div class="card projcard" style="${pr.id===UI.proj?'border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-s)':''}" onclick="UI.proj='${pr.id}';rerender()"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:16px">${esc(pr.name)}</b><div class="small muted">${pr.type==='Plot'?'Plotted layout':'Apartments'} · ${esc(pr.location)} · ${pr.approval} approved</div></div><span class="pill p-teal">${inr(pr.rate)}/sqft</span></div>
     <div class="bar5">${['Sold','Booked','Hold','Available','Blocked'].map(s=>`<i style="width:${k[s]/k.total*100}%;background:${U_COL[s]}"></i>`).join('')}</div><div class="small"><b style="color:var(--green)">${k.Available} available</b> · ${k.Hold} on hold · ${k.Booked} booked · ${k.Sold} sold · of ${k.total}</div></div>`}).join('')}</div>
-  <div class="card mb"><div class="card-h"><h3>${ic('building-2')}${esc(p.name)}: unit chart</h3><div class="ulegend">${['Available','Hold','Booked','Sold','Blocked'].map(s=>`<span><i class="uc ${s}" style="padding:0;width:14px;height:14px"></i>${s==='Hold'?'On hold':s==='Blocked'?'Not for sale':s} (${c[s]})</span>`).join('')}</div></div>
+  ${projAbout(p)}<div class="card mb"><div class="card-h"><h3>${ic('building-2')}${esc(p.name)}: unit chart</h3><div class="ulegend">${['Available','Hold','Booked','Sold','Blocked'].map(s=>`<span><i class="uc ${s}" style="padding:0;width:14px;height:14px"></i>${s==='Hold'?'On hold':s==='Blocked'?'Not for sale':s} (${c[s]})</span>`).join('')}</div></div>
   <div class="card-b">${p.towers.map(tw=>{const us=S.units.filter(u=>u.project===p.id&&u.tower===tw.name);const floors=[...new Set(us.map(u=>u.floor))].sort((a,b)=>b-a);const per=Math.max(...floors.map(f=>us.filter(u=>u.floor===f).length));
     return`<div class="sec"><h4>${p.type==='Plot'?ic('map'):ic('building')}${p.type==='Plot'?esc(tw.name):'Tower '+tw.name}${p.type!=='Plot'?` <span class="muted" style="font-weight:500">· Work done: <b>${tw.stage>2?esc(p.plan[tw.stage-1][0]):'Not started'}</b></span>${canEdit&&tw.stage<p.plan.length?` <button class="btn sm" style="margin-left:auto" onclick="stageDone('${p.id}','${tw.name}')">${ic('hard-hat')}Mark "${esc(p.plan[tw.stage][0])}" done</button>`:''}`:''}</h4>
     <div class="ugrid" style="grid-template-columns:${p.type==='Plot'?'':'52px '}repeat(${per},minmax(64px,1fr))">${floors.map(f=>(p.type==='Plot'?'':`<span class="fl">Floor ${f}</span>`)+us.filter(u=>u.floor===f).map(u=>`<div class="uc ${u.status}" title="${u.label} · ${u.status}" onclick="openUnit('${u.id}')"><b>${u.label}</b><small>${u.bhk!=='—'?u.bhk.replace(' BHK','BHK')+' · ':''}${u.area}</small><small>${u.status==='Hold'?'Hold'+(u.holdUntil&&new Date(u.holdUntil)<new Date()?' (expired)':''):u.status==='Booked'||u.status==='Sold'?esc((u.buyer||'').split(' ')[0]):u.status==='Blocked'?'—':lakh(priceOf(u).total)}</small></div>`).join('')).join('')}</div></div>`}).join('')}
@@ -1688,6 +1713,22 @@ function homeViz(L,coll){const open=L.filter(l=>!['Booked','Lost'].includes(l.st
       :card('vz-d','calendar-check','Site visits','last 30 days',(()=>{const V=myVisits().filter(v=>daysBetween(v.at,T)<=30&&daysBetween(v.at,T)>=0);const p=[['Done',V.filter(v=>v.status==='Done').length,'#10B981'],['No-show',V.filter(v=>v.status==='No-show').length,'#EF4444'],['Coming',myVisits().filter(v=>v.status==='Scheduled').length,'#6366F1']];return`<div class="vz-row">${vzDonut(p,p[0][1],'done')}${vzLegend(p)}</div>`})(),"nav('visits')")}
   </div>
   <div class="card mb vz vz-e"><div class="card-h"><h3>${ic('layout-grid')}Projects at a glance</h3><span class="sub"><i class="vz-dot" style="background:${VZ.avail}"></i>Available <i class="vz-dot" style="background:${VZ.hold}"></i>On hold <i class="vz-dot" style="background:${VZ.booked}"></i>Booked <i class="vz-dot" style="background:${VZ.sold}"></i>Sold</span></div><div class="card-b">${vzProjects()}</div></div>`}
+/* horizontal scrollbar on top of every wide table / board (kept in sync with the real one, which is hidden) */
+function topBars(){document.querySelectorAll('.tw,.kan').forEach(w=>{let bar=w.previousElementSibling;if(!bar||!bar.classList.contains('tw-top')){bar=document.createElement('div');bar.className='tw-top';bar.innerHTML='<div></div>';w.parentNode.insertBefore(bar,w);
+    bar.addEventListener('scroll',()=>{if(w.scrollLeft!==bar.scrollLeft)w.scrollLeft=bar.scrollLeft});w.addEventListener('scroll',()=>{if(bar.scrollLeft!==w.scrollLeft)bar.scrollLeft=w.scrollLeft})}
+  const over=w.scrollWidth>w.clientWidth+2;bar.style.display=over?'block':'none';bar.firstChild.style.width=w.scrollWidth+'px';w.classList.toggle('tw-hide',over)})}
+new MutationObserver(()=>{clearTimeout(topBars.t);topBars.t=setTimeout(topBars,30)}).observe(document.documentElement,{childList:true,subtree:true});
+addEventListener('resize',()=>setTimeout(topBars,50));
+/* project details card (filled from the client's own website for client demos) */
+function projAbout(p){if(!p.about&&!(p.highlights||[]).length&&!(p.nearby||[]).length&&!p.offer)return'';
+  const st=p.status==='Completed'?'<span class="pill p-green">Completed</span>':'<span class="pill p-teal">Ongoing</span>';
+  return`<div class="card mb pa"><div class="card-h"><h3>${ic('sparkles')}About ${esc(p.name)}</h3>${st}</div><div class="card-b">
+    ${p.about?`<p class="pa-about">${esc(p.about)}</p>`:''}
+    <div class="pa-facts">${[['badge-check',p.approval+(p.rera?' · RERA':'')+' approved','#16A34A'],['indian-rupee',inr(p.rate)+' per sq ft','#2F5BEA'],p.advance?['wallet','Booking advance '+inr(p.advance),'#7C3AED']:null,p.offer?['gift',p.offer,'#F97316']:null,p.size?['ruler',p.size,'#0EA5E9']:null].filter(Boolean).map(f=>`<span style="--fc:${f[2]}">${ic(f[0])}${esc(f[1])}</span>`).join('')}</div>
+    <div class="grid g2" style="margin-top:14px">
+      ${(p.highlights||[]).length?`<div><h4 class="pa-h">Highlights</h4><ul class="pa-list">${p.highlights.map(x=>`<li>${ic('check')}${esc(x)}</li>`).join('')}</ul></div>`:''}
+      ${(p.nearby||[]).length?`<div><h4 class="pa-h">Nearby</h4><ul class="pa-list near">${p.nearby.map(x=>`<li>${ic('map-pin')}${esc(x)}</li>`).join('')}</ul></div>`:''}
+    </div></div></div>`}
 
 /* ---------------- START ---------------- */
 (async function init(){lucide.createIcons();if(document.documentElement.classList.contains('pre-collapsed'))document.body.classList.add('collapsed');
