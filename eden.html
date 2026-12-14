@@ -112,6 +112,10 @@ a{color:inherit;text-decoration:none}
 .btn.red:hover{background:var(--red-s)}
 .btn.sm{height:31px;padding:0 11px;font-size:12.5px;border-radius:8px}
 .btn.ghost{border-color:transparent;background:transparent}
+.btn:not(.pri):not(.green):not(.red):not(.ghost){background:color-mix(in srgb,var(--pri) 9%,var(--card));border-color:color-mix(in srgb,var(--pri) 30%,var(--line))}
+a.btn[href^="tel:"]{background:#E8F0FF!important;border-color:#AFC6FF!important;color:#1D4ED8!important}
+.btn[style*="128C4B"]{background:#E6F7EC!important;border-color:#97DDB2!important}
+.btn.pri,.btn.green{box-shadow:0 3px 10px color-mix(in srgb,var(--pri) 35%,transparent)}
 .btn.ghost:hover{background:var(--line2)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn svg{width:16px;height:16px}
@@ -183,6 +187,31 @@ td.wrap{white-space:normal;min-width:220px}
 .welcome .stat .v{font-size:24px;font-weight:800}
 .kpi{padding:16px 18px;cursor:pointer;transition:.12s}
 .kpi:hover{box-shadow:0 8px 24px rgba(20,30,60,.08)}
+.kpi{border-top:4px solid var(--kc);background:linear-gradient(160deg,color-mix(in srgb,var(--kc) 13%,var(--card)) 0%,var(--card) 70%)}
+.kpi .v{color:var(--kc)}
+.welcome{background:linear-gradient(115deg,var(--pri-s),var(--card) 75%)}
+.vz-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.vz .card-b{padding-top:6px}
+.vz.vz-a{border-top:4px solid #6366F1}.vz.vz-b{border-top:4px solid #EF4444}.vz.vz-c{border-top:4px solid #22C55E}.vz.vz-d{border-top:4px solid #10B981}.vz.vz-e{border-top:4px solid #8B5CF6}
+.vz:hover{box-shadow:0 8px 24px rgba(20,30,60,.08)}
+.vz-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.vz-donut{position:relative;flex:none}
+.vz-mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.vz-mid b{font-size:24px;font-weight:800;line-height:1}
+.vz-mid small{font-size:11px;color:var(--muted)}
+.vz-leg{flex:1;min-width:120px;display:grid;gap:7px}
+.vz-leg div{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.vz-leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.vz-leg span{color:var(--ink2);flex:1}
+.vz-leg b{font-weight:700}
+.vz-cols{width:100%;height:150px;display:block}
+.vz-t{font-size:9px;fill:var(--muted);font-weight:600}
+.vz-proj{padding:8px 0;cursor:pointer}
+.vz-ph{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.vz-ph span{color:var(--muted);font-weight:600}
+.vz-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line2)}
+.vz-bar i{display:block;height:100%}
+.vz-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 10px;vertical-align:middle}
 .kpi .l{font-size:13px;color:var(--ink2);font-weight:500}
 .kpi .v{font-size:23px;font-weight:800;margin:6px 0 4px;letter-spacing:-.3px}
 .kpi .s{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
@@ -733,7 +762,7 @@ function signOut(){if(ME){audit(`${ME.name} signed out`);save()}writeSess(null);
 function renderNav(){const q=UI.navQ.toLowerCase();const ok=allowed();const groups={};const top=[];
   MODS.filter(m=>ok.includes(m[0])&&(!q||m[1].toLowerCase().includes(q))).forEach(m=>m[4]?(groups[m[4]]=groups[m[4]]||[]).push(m):top.push(m));
   const cnt=k=>k==='followups'?myLeads().filter(l=>fuState(l)==='overdue'||fuState(l)==='today').length:k==='leads'?myLeads().filter(notContacted).length:k==='collections'?S.bookings.filter(b=>bkOverdue(b)>0).length:k==='rentals'?S.rentals.filter(rentLate).length:0;
-  const link=m=>{const c=cnt(m[0]);const on=UI.route===m[0]||(UI.route==='lead'&&m[0]==='leads');return`<a href="#${m[0]}" class="${on?'on':''} ${m[4]?'':'toplink'}" title="${m[1]}" onclick="event.preventDefault();nav('${m[0]}')"><span class="ico" style="background:${m[3]}26;color:${m[3]}">${ic(m[2])}</span><span class="lbl">${m[1]}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`};
+  const link=m=>{const c=cnt(m[0]);const on=UI.route===m[0]||(UI.route==='lead'&&m[0]==='leads');return`<a href="#${m[0]}" class="${on?'on':''} ${m[4]?'':'toplink'}" title="${m[1]}" onclick="event.preventDefault();nav('${m[0]}')"><span class="ico" style="background:${m[3]};color:#fff;box-shadow:0 2px 6px ${m[3]}55">${ic(m[2])}</span><span class="lbl">${m[1]}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`};
   $('#nav').innerHTML=top.map(link).join('')+Object.entries(groups).map(([g,list])=>`<div class="grp ${UI.closed[g]&&!q?'closed':''}"><div class="gh" title="${g}" onclick="UI.closed['${g}']=!UI.closed['${g}'];renderNav()">${ic(GROUP_ICON[g])}<span class="lbl">${g}</span>${ic('chevron-down').replace('<i ','<i class="chev" ')}</div><div class="items">${list.map(link).join('')}</div></div>`).join('');
   $('#logoTile').innerHTML=LOGO_SVG;
   $('#meav').outerHTML=av(ME.name).replace('class="av ','id="meav" class="av ');$('#mename').textContent=ME.name;$('#merole').textContent=ME.role;
@@ -951,7 +980,7 @@ async function seed(){
    PAGES
    ========================================================= */
 const PAGES={};
-const kpi=(l,v,s,go,icon,col)=>`<div class="card kpi" onclick="${go}"><div class="l" style="display:flex;align-items:center;gap:8px">${icon?`<span class="ico" style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${col}1F;color:${col}">${ic(icon,'width:16px;height:16px')}</span>`:''}${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const kpi=(l,v,s,go,icon,col)=>`<div class="card kpi" style="--kc:${col||'#6366F1'}" onclick="${go}"><div class="l" style="display:flex;align-items:center;gap:8px">${icon?`<span class="ico" style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${col}1F;color:${col}">${ic(icon,'width:16px;height:16px')}</span>`:''}${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
 const needTxt=l=>l.type==='Rent'?`${l.bhk} on rent`:l.type==='Plot'?'Plot':`${l.bhk} ${l.type}`;
 const placeName=v=>v.place==='Listing'?'Owner listing':(project(v.place)||{}).name||v.place;
 const waBtn=(fn,label='WhatsApp',sm=true)=>`<button class="btn ${sm?'sm':''}" style="color:#128C4B" onclick="event.stopPropagation();${fn}">${ic('message-circle')}${label}</button>`;
@@ -981,6 +1010,7 @@ PAGES.home=()=>{const L=myLeads(),V=myVisits(),T=todayISO(),mon=T.slice(0,7);
     ${kpi('Site visits today',vToday.length,`${V.filter(v=>v.status==='Scheduled'&&daysBetween(T,v.at)>0&&daysBetween(T,v.at)<=7).length} more this week`,"nav('visits')",'map-pin','#008060')}
     ${coll?kpi('Money overdue',lakh(odAmt),`${lakh(dueAmt)} due in total`,"nav('collections')",'indian-rupee','#DC2626'):kpi('Avg. first call time',avgResp+' min','Target: under '+S.settings.respondMins+' min',"nav('leads')",'timer','#D97706')}
   </div>
+  ${homeViz(L,coll)}
   <div class="grid g-2-1 mb">
     <div class="card"><div class="card-h"><h3>${ic('list-checks')}Do this now</h3><span class="sub">${todo.length} task${todo.length===1?'':'s'}</span></div>
       <div class="tw"><table class="tasks nosort"><tbody>${todo.length?todo.slice(0,9).map(x=>`<tr class="click" onclick="${x.go}"><td><div class="who"><span class="ico" style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--line2);color:${x.c}">${ic(x.i,'width:16px;height:16px')}</span><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div></div></td><td class="right" style="white-space:nowrap">${callBtn(x.m)} ${waBtn(`waFor('${(x.go.match(/'(.+)'/)||[])[1]}','${x.k===1?'visit':x.k===0?'first':'nudge'}')`,'')}</td></tr>`).join('')+(todo.length>9?`<tr><td colspan="2" class="muted small" style="padding:10px 18px"><span class="link" onclick="nav('followups')">See all ${todo.length} →</span></td></tr>`:''):`<tr><td><div class="empty">${ic('party-popper')}<div>All done for now. Nice work!</div></div></td></tr>`}</tbody></table></div></div>
@@ -1621,6 +1651,38 @@ function r2Migrate(){let ch=false;const T=todayISO();const addT=(id,name,text)=>
     if(cpL&&other&&!S.disputes.length)S.disputes.push({id:'DS-1',lead:cpL.id,claim:other.id,owner:cpL.cp,at:addDays(T,-2)+'T16:20',why:`${cpL.name} was registered by ${(partner(cpL.cp)||{}).firm} on ${fmtDT(cpL.cpAt)} – protected till ${fmtD(cpUntil(cpL))}.`,status:'Open',decision:''});
     S.seq.ds=2;S.r2v=1;ch=true}
   if(ch)save()}
+
+/* ---------------- ROUND 3: VISUAL HOME (charts, rings, colourful tiles) ---------------- */
+const VZ={avail:'#22C55E',hold:'#F59E0B',booked:'#3B82F6',sold:'#8B5CF6',blocked:'#CBD5E1'};
+/* donut chart from [[label,value,colour],...] */
+function vzDonut(parts,mid,sub,size=132,th=18){const tot=parts.reduce((a,p)=>a+p[1],0)||1;const r=(size-th)/2,c=2*Math.PI*r;let off=0;
+  const segs=parts.filter(p=>p[1]>0).map(p=>{const len=p[1]/tot*c;const s=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${p[2]}" stroke-width="${th}" stroke-dasharray="${Math.max(0,len-2)} ${c}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;off+=len;return s}).join('');
+  return`<div class="vz-donut"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line2)" stroke-width="${th}"/>${segs}</svg><div class="vz-mid"><b>${mid}</b><small>${sub}</small></div></div>`}
+function vzLegend(parts){return`<div class="vz-leg">${parts.map(p=>`<div><i style="background:${p[2]}"></i><span>${p[0]}</span><b>${p[1]}</b></div>`).join('')}</div>`}
+/* progress ring (0–100) */
+function vzRing(pctV,col,mid,sub,size=132,th=14){const r=(size-th)/2,c=2*Math.PI*r,len=Math.max(0,Math.min(100,pctV))/100*c;
+  return`<div class="vz-donut"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line2)" stroke-width="${th}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${th}" stroke-linecap="round" stroke-dasharray="${len} ${c}"/></svg><div class="vz-mid"><b>${mid}</b><small>${sub}</small></div></div>`}
+/* column chart of enquiries per day, last 14 days */
+function vzDays(L){const T=todayISO();const days=[...Array(14)].map((_,i)=>addDays(T,i-13));const n=days.map(d=>L.filter(l=>l.created.slice(0,10)===d).length);const mx=Math.max(1,...n);
+  const W=300,H=120,bw=W/14;
+  return`<svg viewBox="0 0 ${W} ${H+18}" class="vz-cols" preserveAspectRatio="none"><defs><linearGradient id="vzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>${n.map((v,i)=>{const h=Math.max(3,v/mx*H);const x=i*bw+3;return`<rect x="${x}" y="${H-h}" width="${bw-6}" height="${h}" rx="4" fill="${i===13?'#F97316':'url(#vzg)'}"><title>${fmtD(days[i])}: ${v}</title></rect>${v?`<text x="${x+(bw-6)/2}" y="${H-h-3}" text-anchor="middle" class="vz-t">${v}</text>`:''}`}).join('')}${days.map((d,i)=>i%2===1?`<text x="${i*bw+bw/2}" y="${H+14}" text-anchor="middle" class="vz-t">${+d.slice(8,10)}</text>`:'').join('')}</svg>`}
+/* stacked bar of every project's stock */
+function vzProjects(){return S.projects.map(p=>{const us=S.units.filter(u=>u.project===p.id);const c=k=>us.filter(u=>u.status===k).length;const parts=[['Available',c('Available'),VZ.avail],['On hold',c('Hold'),VZ.hold],['Booked',c('Booked'),VZ.booked],['Sold',c('Sold'),VZ.sold],['Not for sale',c('Blocked'),VZ.blocked]];const t=us.length||1;
+  return`<div class="vz-proj" onclick="UI.proj='${p.id}';nav('inventory')"><div class="vz-ph"><b>${esc(p.name)}</b><span>${pct(c('Booked')+c('Sold'),us.length)}% sold</span></div><div class="vz-bar">${parts.filter(x=>x[1]).map(x=>`<i style="width:${x[1]/t*100}%;background:${x[2]}" title="${x[0]}: ${x[1]}"></i>`).join('')}</div></div>`}).join('')}
+function homeViz(L,coll){const open=L.filter(l=>!['Booked','Lost'].includes(l.status));
+  const sc=k=>open.filter(l=>lScore(l).t===k).length;const temp=[['Hot',sc('Hot'),'#EF4444'],['Warm',sc('Warm'),'#F59E0B'],['Cold',sc('Cold'),'#3B82F6'],['Not asked',sc('Not asked'),'#CBD5E1']];
+  const U=S.units;const uc=k=>U.filter(u=>u.status===k).length;const stock=[['Available',uc('Available'),VZ.avail],['On hold',uc('Hold'),VZ.hold],['Booked',uc('Booked'),VZ.booked],['Sold',uc('Sold'),VZ.sold]];
+  const T=todayISO();const n14=L.filter(l=>daysBetween(l.created,T)<=13).length;
+  const total=sum(S.bookings,b=>b.price.payable),got=sum(S.payments,p=>p.amount),od=sum(S.bookings,bkOverdue);const pc=total?Math.round(got/total*100):0;
+  const card=(cls,ic_,t,sub,body,go)=>`<div class="card vz ${cls}" ${go?`onclick="${go}" style="cursor:pointer"`:''}><div class="card-h"><h3>${ic(ic_)}${t}</h3><span class="sub">${sub}</span></div><div class="card-b">${body}</div></div>`;
+  return`<div class="vz-grid mb">
+    ${card('vz-a','trending-up','Enquiries',`${n14} in 14 days`,vzDays(L),"nav('leads')")}
+    ${card('vz-b','flame','Buyer temperature',`${open.length} open buyers`,`<div class="vz-row">${vzDonut(temp,sc('Hot'),'Hot')}${vzLegend(temp)}</div>`,"UI.leadScore='Hot';nav('leads')")}
+    ${card('vz-c','building-2','Stock',`${U.length} units`,`<div class="vz-row">${vzDonut(stock,uc('Available'),'available')}${vzLegend(stock)}</div>`,"nav('inventory')")}
+    ${coll?card('vz-d','indian-rupee','Money collected',`${lakh(got)} of ${lakh(total)}`,`<div class="vz-row">${vzRing(pc,'#10B981',pc+'%','collected')}<div class="vz-leg"><div><i style="background:#10B981"></i><span>Received</span><b>${lakh(got)}</b></div><div><i style="background:#EF4444"></i><span>Overdue</span><b>${lakh(od)}</b></div><div><i style="background:var(--line2)"></i><span>Still to come</span><b>${lakh(Math.max(0,total-got-od))}</b></div></div></div>`,"nav('collections')")
+      :card('vz-d','calendar-check','Site visits','last 30 days',(()=>{const V=myVisits().filter(v=>daysBetween(v.at,T)<=30&&daysBetween(v.at,T)>=0);const p=[['Done',V.filter(v=>v.status==='Done').length,'#10B981'],['No-show',V.filter(v=>v.status==='No-show').length,'#EF4444'],['Coming',myVisits().filter(v=>v.status==='Scheduled').length,'#6366F1']];return`<div class="vz-row">${vzDonut(p,p[0][1],'done')}${vzLegend(p)}</div>`})(),"nav('visits')")}
+  </div>
+  <div class="card mb vz vz-e"><div class="card-h"><h3>${ic('layout-grid')}Projects at a glance</h3><span class="sub"><i class="vz-dot" style="background:${VZ.avail}"></i>Available <i class="vz-dot" style="background:${VZ.hold}"></i>On hold <i class="vz-dot" style="background:${VZ.booked}"></i>Booked <i class="vz-dot" style="background:${VZ.sold}"></i>Sold</span></div><div class="card-b">${vzProjects()}</div></div>`}
 
 function edenTidy(){if(S.edv===1)return;S.listings=[];S.rentals=[];S.commissions=S.commissions.filter(c=>!/^(LS|RN)/.test(c.deal));
   S.leads.forEach(l=>{if(l.type==='Rent')l.type='Plot'});S.edv=1;save()}
